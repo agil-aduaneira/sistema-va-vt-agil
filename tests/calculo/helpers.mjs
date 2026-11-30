@@ -22,18 +22,36 @@ export function extrairBlocoCalculo(html = lerIndexHtml()) {
 }
 
 const NOMES_EXPORTADOS = [
-  'MES_INICIO_ASSIDUIDADE', 'numeroSeguro', 'parseValorMonetario', 'diasAusenciaDescontados',
-  'legadoFaltasPendente', 'camposAssiduidade', 'valorAssiduidade', 'calcularBonusAssiduidade',
-  'calcMonthlyEntry', 'resolverRotaColaborador', 'calcularLinhaColaborador', 'montarPlanilhaMes',
+  'MES_INICIO_ASSIDUIDADE', 'REGRA_FERIAS_PADRAO', 'numeroSeguro', 'parseValorMonetario',
+  'ehCompetencia', 'competenciaDe', 'somarMeses', 'vigenteEm', 'configNoMes', 'rotaNoMes', 'colaboradorNoMes',
+  'validarInicioVigencia', 'opcoesInicioVigencia', 'montarPatchVigencia', 'listarVigencias',
+  'diasAusenciaDescontados', 'legadoFaltasPendente', 'camposAssiduidade', 'valorAssiduidade', 'calcularBonusAssiduidade',
+  'analisarFerias', 'calcMonthlyEntry', 'resolverRotaColaborador', 'calcularLinhaColaborador',
+  'apuracaoValida', 'semUndefined', 'montarApuracao', 'calcDaApuracao', 'linhaApurada', 'colaboradorParaExibicao',
+  'planejarGravacaoApuracao', 'diferencaApuracao', 'montarRegistroRevisao', 'resumirPorMes', 'montarPlanilhaMes',
 ];
 
-// `ferias`: Set de "colaboradorId|mesReferencia" que devem contar como férias no mês.
-export function carregarCalculo({ ferias = new Set() } = {}) {
-  const sandbox = {
-    estaDeFeriasNoMes: (colaboradorId, mes) => ferias.has(`${colaboradorId}|${mes}`),
-  };
+// `ferias`: { [colaboradorId]: [{ gozadaInicio, gozadaFim }] } -- períodos de férias do colaborador.
+export function carregarCalculo({ ferias = {} } = {}) {
+  const sandbox = { feriasDoColaborador: id => ferias[id] || [] };
   const codigo = `${extrairBlocoCalculo()}\n;({ ${NOMES_EXPORTADOS.join(', ')} })`;
   return vm.runInNewContext(codigo, sandbox, { filename: 'index.html#calculo' });
+}
+
+// Implementação VALIDADA (commit 8efdbce), congelada em referencia-validada.js.
+export function carregarReferencia({ ferias = {} } = {}) {
+  const sandbox = {
+    estaDeFeriasNoMes: (id, mes) => {
+      const [ano, m] = mes.split('-').map(Number);
+      const inicioMes = new Date(ano, m - 1, 1), fimMes = new Date(ano, m, 0);
+      return (ferias[id] || []).some(p => {
+        if (!p.gozadaInicio || !p.gozadaFim) return false;
+        return new Date(p.gozadaInicio + 'T00:00:00') <= fimMes && new Date(p.gozadaFim + 'T00:00:00') >= inicioMes;
+      });
+    },
+  };
+  const codigo = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'referencia-validada.js'), 'utf8');
+  return vm.runInNewContext(`${codigo}\n;({ calcMonthlyEntry, calcularLinhaColaborador, calcularBonusAssiduidade })`, sandbox, { filename: 'referencia-validada.js' });
 }
 
 // Parâmetros reais do exemplo: V.R. R$ 38,00/dia (722,00 / 19) e V.T. R$ 10,80/dia (205,20 / 19).
@@ -41,8 +59,8 @@ export const CONFIG = { valorDiarioVA: 38, valorDiarioVT: 10.8 };
 
 export function rotasExemplo() {
   return new Map([
-    ['r_thailandia', { nome: 'Intermunicipal - Thailândia', valorAdicional: 9.6 }],
-    ['r_vitoria', { nome: 'Intermunicipal - Vitória Régia', valorAdicional: 22.7 }],
+    ['r_curta', { nome: 'Intermunicipal - Rota Curta', valorAdicional: 9.6 }],
+    ['r_longa', { nome: 'Intermunicipal - Rota Longa', valorAdicional: 22.7 }],
   ]);
 }
 
@@ -57,3 +75,6 @@ export function lancamentoNov(extra = {}) {
 export function colaborador(extra = {}) {
   return { nome: 'COLABORADOR TESTE', salarioBase: 3000, valorPlanoSaude: 0, ...extra };
 }
+
+// Array.from: os arrays do bloco rodam em outro "realm" (vm) e não são deepStrictEqual a arrays do host.
+export const paraHost = v => JSON.parse(JSON.stringify(v));

@@ -16,7 +16,21 @@ const mapa = {
   ])),
 };
 // confirm/alert viram log (diálogos nativos travariam a automação do navegador).
-const prelude = `<script>window.__dialogos=[];window.confirm=m=>{window.__dialogos.push('confirm: '+m);return true};window.alert=m=>{window.__dialogos.push('alert: '+m)};</script>`;
+// A data "de hoje" é fixa e configurável (?hoje=AAAA-MM-DD, padrão 2026-11-30) para provar que a
+// competência atual vem do relógio e não de um mês fixo no código: o app lê `new Date()`.
+const prelude = `<script>
+window.__dialogos=[];
+window.confirm=m=>{window.__dialogos.push('confirm: '+m);return true};
+window.alert=m=>{window.__dialogos.push('alert: '+m)};
+window.prompt=m=>{window.__dialogos.push('prompt: '+m);return window.__respostaPrompt||'motivo de teste'};
+(function(){
+  const hoje=new URLSearchParams(location.search).get('hoje')||sessionStorage.getItem('hoje-fixo')||'2026-11-30';
+  try{sessionStorage.setItem('hoje-fixo',hoje)}catch(e){}
+  const Real=Date, fixo=new Real(hoje+'T12:00:00').getTime();
+  class FakeDate extends Real{constructor(...a){if(a.length===0)super(fixo);else super(...a)}static now(){return fixo}}
+  window.Date=FakeDate; window.__hoje=hoje;
+})();
+</script>`;
 const tipos = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.css': 'text/css' };
 
 http.createServer((req, res) => {

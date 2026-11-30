@@ -1,11 +1,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { carregarCalculo, CONFIG, rotasExemplo, lancamentoNov, colaborador } from './helpers.mjs';
+import { carregarCalculo, CONFIG, rotasExemplo, lancamentoNov, colaborador, paraHost } from './helpers.mjs';
 
 const calcular = (entry, colab, { rotas = rotasExemplo(), ferias, config = CONFIG } = {}) =>
   carregarCalculo({ ferias }).calcularLinhaColaborador(entry, colab, config, rotas);
 
-// Array.from: os arrays do bloco rodam em outro "realm" (vm) e não são deepStrictEqual a arrays do host.
 const codigos = calc => Array.from(calc.avisos, a => a.codigo);
 
 describe('V.R./V.T. — referência de 19 dias úteis', () => {
@@ -18,16 +17,16 @@ describe('V.R./V.T. — referência de 19 dias úteis', () => {
     assert.equal(calc.avisos.length, 0, 'sem aviso quando está tudo normal');
   });
 
-  test('Thailândia (rota +9,60/dia): V.T. 387,60 · Flash 1.109,60 — resultado preservado', () => {
-    const calc = calcular(lancamentoNov(), colaborador({ rotaId: 'r_thailandia' }));
+  test('rota +9,60/dia: V.T. 387,60 · Flash 1.109,60 — resultado preservado', () => {
+    const calc = calcular(lancamentoNov(), colaborador({ rotaId: 'r_curta' }));
     assert.equal(calc.valorVA, 722);
     assert.equal(calc.valorVT, 387.6); // 205,20 + 19 × 9,60
     assert.equal(calc.totalFlash, 1109.6);
     assert.equal(calc.adicionalRotaDia, 9.6);
   });
 
-  test('Vitória Régia (rota +22,70/dia): V.T. 636,50 · Flash 1.358,50', () => {
-    const calc = calcular(lancamentoNov(), colaborador({ rotaId: 'r_vitoria' }));
+  test('rota +22,70/dia: V.T. 636,50 · Flash 1.358,50', () => {
+    const calc = calcular(lancamentoNov(), colaborador({ rotaId: 'r_longa' }));
     assert.equal(calc.valorVA, 722);
     assert.equal(calc.valorVT, 636.5);
     assert.equal(calc.totalFlash, 1358.5);
@@ -41,13 +40,13 @@ describe('V.R./V.T. — referência de 19 dias úteis', () => {
   test('o adicional vale para qualquer colaborador com a rota, sem exceção por nome', () => {
     const calc = carregarCalculo();
     for (const nome of ['COLABORADOR A', 'COLABORADOR B', 'COLABORADOR C']) {
-      const c = calc.calcularLinhaColaborador(lancamentoNov(), colaborador({ nome, rotaId: 'r_vitoria' }), CONFIG, rotasExemplo());
+      const c = calc.calcularLinhaColaborador(lancamentoNov(), colaborador({ nome, rotaId: 'r_longa' }), CONFIG, rotasExemplo());
       assert.equal(c.valorVT, 636.5, nome);
     }
   });
 
   test('Home reduz os dias elegíveis ao V.T. (com adicional), mas não o V.R.', () => {
-    const calc = calcular(lancamentoNov({ diasHomeOffice: 4 }), colaborador({ rotaId: 'r_vitoria' }));
+    const calc = calcular(lancamentoNov({ diasHomeOffice: 4 }), colaborador({ rotaId: 'r_longa' }));
     assert.equal(calc.diasUteis, 19);
     assert.equal(calc.valorVA, 722);
     assert.equal(calc.valorVT, 502.5); // (19 − 4) × (10,80 + 22,70)
@@ -73,13 +72,11 @@ describe('rota intermunicipal — vínculo quebrado nunca é silencioso', () => 
 
   test('valor adicional salvo como texto "22,70" é entendido', () => {
     const rotas = new Map([['r_t', { nome: 'Rota T', valorAdicional: '22,70' }]]);
-    const calc = calcular(lancamentoNov(), colaborador({ rotaId: 'r_t' }), { rotas });
-    assert.equal(calc.valorVT, 636.5);
+    assert.equal(calcular(lancamentoNov(), colaborador({ rotaId: 'r_t' }), { rotas }).valorVT, 636.5);
   });
 
   test('rotaId com espaços nas pontas ainda encontra a rota', () => {
-    const calc = calcular(lancamentoNov(), colaborador({ rotaId: '  r_vitoria ' }));
-    assert.equal(calc.valorVT, 636.5);
+    assert.equal(calcular(lancamentoNov(), colaborador({ rotaId: '  r_longa ' })).valorVT, 636.5);
   });
 
   test('rotaId vazio/nulo = V.T. normal, sem aviso', () => {
@@ -93,11 +90,6 @@ describe('rota intermunicipal — vínculo quebrado nunca é silencioso', () => 
 });
 
 describe('benefícios zerados — o motivo aparece', () => {
-  test('cadastro elegível, sem férias: recebe os mesmos valores (nada zera por engano)', () => {
-    const calc = calcular(lancamentoNov(), colaborador({ recebeVA: true, recebeVT: true }));
-    assert.deepEqual([calc.valorVA, calc.valorVT, calc.totalFlash], [722, 205.2, 927.2]);
-  });
-
   test('campos recebeVA/recebeVT ausentes no cadastro contam como "recebe"', () => {
     const calc = calcular(lancamentoNov(), colaborador());
     assert.deepEqual([calc.valorVA, calc.valorVT], [722, 205.2]);
@@ -110,75 +102,88 @@ describe('benefícios zerados — o motivo aparece', () => {
     assert.deepEqual(codigos(calc).sort(), ['nao-recebe-va', 'nao-recebe-vt']);
   });
 
-  test('férias no mês zeram V.R. e V.T. (regra documentada) e explicam', () => {
-    const lanc = lancamentoNov({ colaboradorId: 'c_caio' });
-    const calc = calcular(lanc, colaborador({ recebeVA: true, recebeVT: true }), { ferias: new Set(['c_caio|2026-11']) });
+  test('férias que cobrem o mês inteiro zeram V.R. e V.T. (regra documentada) e explicam', () => {
+    const ferias = { c_ferias: [{ gozadaInicio: '2026-10-20', gozadaFim: '2026-12-05' }] };
+    const calc = calcular(lancamentoNov({ colaboradorId: 'c_ferias' }), colaborador(), { ferias });
     assert.deepEqual([calc.valorVA, calc.valorVT, calc.totalFlash], [0, 0, 0]);
     assert.equal(calc.diasUteis, 19);
     assert.deepEqual(codigos(calc), ['ferias']);
   });
 
-  test('férias de OUTRO colaborador ou de outro mês não afetam', () => {
-    const lanc = lancamentoNov({ colaboradorId: 'c_caio' });
-    const calc = calcular(lanc, colaborador(), { ferias: new Set(['c_outro|2026-11', 'c_caio|2026-10']) });
-    assert.equal(calc.totalFlash, 927.2);
+  test('férias de OUTRO colaborador ou fora do mês não afetam', () => {
+    const ferias = { c_outro: [{ gozadaInicio: '2026-11-01', gozadaFim: '2026-11-30' }], c_ferias: [{ gozadaInicio: '2026-09-01', gozadaFim: '2026-09-30' }] };
+    assert.equal(calcular(lancamentoNov({ colaboradorId: 'c_ferias' }), colaborador(), { ferias }).totalFlash, 927.2);
   });
 
   test('parâmetro diário zerado e dias úteis ≤ 0 são sinalizados', () => {
     const semParametros = calcular(lancamentoNov(), colaborador(), { config: { valorDiarioVA: 0, valorDiarioVT: 0 } });
     assert.ok(codigos(semParametros).includes('param-va'));
     assert.ok(codigos(semParametros).includes('param-vt'));
-    const semDias = calcular(lancamentoNov({ diasNaoUteis: 30 }), colaborador());
-    assert.ok(codigos(semDias).includes('dias-uteis'));
+    assert.ok(codigos(calcular(lancamentoNov({ diasNaoUteis: 30 }), colaborador())).includes('dias-uteis'));
   });
 
   test('lançamento sem campos numéricos nunca produz NaN e avisa', () => {
     const lanc = lancamentoNov();
     delete lanc.diasHomeOffice;
     delete lanc.coParticipacao;
-    const calc = calcular(lanc, colaborador({ rotaId: 'r_vitoria' }));
+    const calc = calcular(lanc, colaborador({ rotaId: 'r_longa' }));
     for (const k of ['diasUteis', 'valorVA', 'valorVT', 'totalFlash', 'totalPlano']) assert.ok(Number.isFinite(calc[k]), k);
     assert.equal(calc.valorVT, 636.5);
     assert.ok(codigos(calc).includes('campos-ausentes'));
   });
 });
 
-describe('ausências — campos específicos, sem desconto duplicado', () => {
-  test('faltas justificadas e injustificadas (dias) reduzem os dias úteis de V.R. e V.T.', () => {
-    const calc = calcular(lancamentoNov({ faltasJustificadas: 1, faltasInjustificadas: 1 }), colaborador());
-    assert.equal(calc.diasUteis, 17);
-    assert.equal(calc.valorVA, 646);   // 17 × 38
-    assert.equal(calc.valorVT, 183.6); // 17 × 10,80
-  });
-
-  test('Atestados (qtd.) é contagem de documentos: não desconta dias', () => {
-    const calc = calcular(lancamentoNov({ quantidadeAtestados: 2 }), colaborador());
+describe('ausências — regra VALIDADA preservada (só "Faltas/Atest." desconta; campos específicos só alimentam o bônus)', () => {
+  test('faltas justificadas/injustificadas (dias) e atestados (qtd.) NÃO descontam V.R./V.T.', () => {
+    const calc = calcular(lancamentoNov({ faltasJustificadas: 2, faltasInjustificadas: 3, quantidadeAtestados: 4 }), colaborador());
     assert.equal(calc.diasUteis, 19);
-    assert.equal(calc.totalFlash, 927.2);
+    assert.deepEqual([calc.valorVA, calc.valorVT, calc.totalFlash], [722, 205.2, 927.2]);
   });
 
-  test('"Faltas/Atest." legado em competência nova NÃO desconta (um único desconto) e fica pendente de revisão', () => {
+  test('o valor gravado em "Faltas/Atest." continua descontando dias úteis (como validado)', () => {
+    const calc = calcular(lancamentoNov({ faltasAtestado: 2 }), colaborador());
+    assert.equal(calc.diasUteis, 17);
+    assert.deepEqual([calc.valorVA, calc.valorVT], [646, 183.6]);
+  });
+
+  test('sem desconto duplicado: a mesma ausência nos dois campos desconta uma vez só', () => {
+    const calc = calcular(lancamentoNov({ faltasAtestado: 1, faltasInjustificadas: 1 }), colaborador());
+    assert.equal(calc.diasUteis, 18);
+  });
+
+  test('legado em competência de 2026-11 em diante fica pendente: total provisório e avisado', () => {
     const { legadoFaltasPendente } = carregarCalculo();
-    const lanc = lancamentoNov({ faltasAtestado: 1, faltasInjustificadas: 1 }); // mesma ausência lançada nos dois campos
+    const lanc = lancamentoNov({ faltasAtestado: 1 });
     const calc = calcular(lanc, colaborador());
-    assert.equal(calc.diasUteis, 18, 'desconta 1 dia (campo específico), não 2');
     assert.equal(legadoFaltasPendente(lanc), true);
     assert.ok(codigos(calc).includes('legado-faltas'));
+    assert.match(calc.avisos.find(a => a.codigo === 'legado-faltas').texto, /provisório/i);
+    assert.equal(calc.diasUteis, 18, 'o desconto validado continua enquanto a revisão não é feita');
   });
 
-  test('valor legado não é convertido em atestados nem em dias automaticamente', () => {
+  test('nada é convertido automaticamente: o legado não vira atestado nem dias de falta', () => {
     const lanc = lancamentoNov({ faltasAtestado: 2 });
-    const calc = calcular(lanc, colaborador());
-    assert.equal(calc.diasUteis, 19);
+    calcular(lanc, colaborador());
     assert.equal(lanc.quantidadeAtestados, 0);
     assert.equal(lanc.faltasJustificadas, 0);
+    assert.equal(lanc.faltasInjustificadas, 0);
     assert.equal(lanc.faltasAtestado, 2, 'o dado original continua intacto');
   });
 
-  test('depois de marcado como revisado, o legado deixa de ser listado', () => {
+  test('revisão "remover desconto": persistida no lançamento, original preservado, deixa de ser pendente', () => {
     const { legadoFaltasPendente } = carregarCalculo();
-    const lanc = lancamentoNov({ faltasAtestado: 2, faltasAtestadoRevisadoEm: '2026-11-30T12:00:00.000Z' });
+    const lanc = lancamentoNov({ faltasAtestado: 1, faltasAtestadoRevisao: { em: '2026-11-30T12:00:00.000Z', decisao: 'remover', valorOriginal: 1 } });
+    const calc = calcular(lanc, colaborador());
     assert.equal(legadoFaltasPendente(lanc), false);
+    assert.equal(calc.diasUteis, 19);
+    assert.equal(lanc.faltasAtestado, 1);
+  });
+
+  test('revisão "manter desconto": o desconto validado segue valendo e deixa de ser pendente', () => {
+    const { legadoFaltasPendente } = carregarCalculo();
+    const lanc = lancamentoNov({ faltasAtestado: 2, faltasAtestadoRevisao: { em: '2026-11-30T12:00:00.000Z', decisao: 'manter', valorOriginal: 2 } });
+    assert.equal(legadoFaltasPendente(lanc), false);
+    assert.equal(calcular(lanc, colaborador()).diasUteis, 17);
   });
 
   test('legado zerado/ausente não gera pendência', () => {
@@ -187,12 +192,12 @@ describe('ausências — campos específicos, sem desconto duplicado', () => {
     assert.equal(legadoFaltasPendente(lancamentoNov({ faltasAtestado: 0 })), false);
   });
 
-  test('competências até 2026-10 seguem a regra antiga (histórico não é reprocessado)', () => {
+  test('competências até 2026-10: regra e dado históricos intactos, sem pendência', () => {
     const lanc = { mesReferencia: '2026-10', colaboradorId: 'c', diasNoMes: 31, diasNaoUteis: 10, diasHomeOffice: 0, faltasAtestado: 2, coParticipacao: 0 };
     const calc = calcular(lanc, colaborador());
     assert.equal(calc.diasUteis, 19); // 31 − 10 − 2
     assert.equal(calc.valorVA, 722);
-    assert.equal(calc.avisos.length, 0, 'legado de mês antigo é válido, não é pendência');
+    assert.equal(calc.avisos.length, 0);
   });
 });
 
@@ -216,11 +221,9 @@ describe('bônus de assiduidade — regras preservadas', () => {
     assert.equal(bonus({ quantidadeAtestados: 1.5 }), null);
     assert.equal(carregarCalculo().calcularBonusAssiduidade({ ...lancamentoNov(), mesReferencia: '2026-10' }), null);
   });
-  test('o bônus não entra no Flash (V.R. + V.T.)', () => {
+  test('o bônus não entra no Flash (V.R. + V.T.) e independe de Home e da rota', () => {
     const calc = calcular(lancamentoNov(), colaborador());
     assert.equal(calc.totalFlash, calc.valorVA + calc.valorVT);
-  });
-  test('o bônus independe dos dias de Home e da rota', () => {
     assert.equal(bonus({ diasHomeOffice: 5 }), 300);
   });
 });
@@ -229,13 +232,14 @@ describe('exportação .xlsx', () => {
   const montar = (mes, itens) => carregarCalculo().montarPlanilhaMes(mes, itens);
   const item = (lanc, colab, config = CONFIG) => {
     const c = carregarCalculo();
-    return { l: lanc, c: colab, calc: c.calcularLinhaColaborador(lanc, colab, config, rotasExemplo()) };
+    const { calc, congelada, origem } = c.linhaApurada(lanc, colab, config, rotasExemplo());
+    return { l: lanc, c: colab, calc, congelada, origem };
   };
 
-  test('novembro/2026: sem a coluna "FALTAS / ATESTADO"; com dias, atestados, bônus e observações', () => {
-    const { header, rows } = montar('2026-11', [item(lancamentoNov(), colaborador({ nome: 'A', rotaId: 'r_vitoria' }))]);
+  test('novembro/2026: sem a coluna "FALTAS / ATESTADO"; com dias, atestados, bônus, observações e origem', () => {
+    const { header, rows } = montar('2026-11', [item(lancamentoNov(), colaborador({ nome: 'A', rotaId: 'r_longa' }))]);
     assert.ok(!header.includes('FALTAS / ATESTADO'));
-    for (const col of ['FALTAS JUSTIFICADAS (DIAS)', 'FALTAS INJUSTIFICADAS (DIAS)', 'ATESTADOS (QTD.)', 'BÔNUS APURADO', 'OBSERVAÇÕES']) {
+    for (const col of ['FALTAS JUSTIFICADAS (DIAS)', 'FALTAS INJUSTIFICADAS (DIAS)', 'ATESTADOS (QTD.)', 'BÔNUS APURADO', 'OBSERVAÇÕES', 'APURAÇÃO']) {
       assert.ok(header.includes(col), col);
     }
     const linha = Object.fromEntries(header.map((h, i) => [h, rows[0][i]]));
@@ -244,12 +248,13 @@ describe('exportação .xlsx', () => {
     assert.equal(linha['V.T.'], 636.5);
     assert.equal(linha['FLASH'], 1358.5);
     assert.equal(linha['BÔNUS APURADO'], 300);
+    assert.match(linha['APURAÇÃO'], /ainda não gravada/);
   });
 
   test('toda linha (inclusive TOTAL) tem o mesmo número de colunas do cabeçalho; totais batem', () => {
     const itens = [
       item(lancamentoNov(), colaborador({ nome: 'A' })),
-      item(lancamentoNov({ faltasInjustificadas: 1 }), colaborador({ nome: 'B', rotaId: 'r_thailandia' })),
+      item(lancamentoNov({ faltasAtestado: 1, faltasInjustificadas: 1 }), colaborador({ nome: 'B', rotaId: 'r_curta' })),
     ];
     const { header, rows } = montar('2026-11', itens);
     assert.ok(rows.every(r => r.length === header.length));
@@ -266,10 +271,10 @@ describe('exportação .xlsx', () => {
     assert.match(obs, /Rota intermunicipal vinculada não existe/);
   });
 
-  test('competência até 2026-10 mantém o layout antigo (com FALTAS / ATESTADO), sem observações', () => {
+  test('competência até 2026-10 mantém o layout antigo (com FALTAS / ATESTADO) + coluna de origem', () => {
     const lanc = { mesReferencia: '2026-10', colaboradorId: 'c', diasNoMes: 31, diasNaoUteis: 10, diasHomeOffice: 0, faltasAtestado: 2, coParticipacao: 0 };
     const { header, rows } = montar('2026-10', [item(lanc, colaborador({ nome: 'A' }))]);
-    assert.deepEqual([...header], ['COLABORADOR', 'SAL. BASE', 'MÊS', 'NÃO ÚTEIS', 'HOME', 'FALTAS / ATESTADO', 'DIAS ÚTEIS', 'V.R.', 'V.T.', 'FLASH', 'P. SAÚDE', 'CO-PART.', 'TT PLANO']);
+    assert.deepEqual(paraHost(header), ['COLABORADOR', 'SAL. BASE', 'MÊS', 'NÃO ÚTEIS', 'HOME', 'FALTAS / ATESTADO', 'DIAS ÚTEIS', 'V.R.', 'V.T.', 'FLASH', 'P. SAÚDE', 'CO-PART.', 'TT PLANO', 'APURAÇÃO']);
     assert.equal(rows[0][5], 2);
     assert.equal(rows[0][6], 19);
   });

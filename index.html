@@ -154,6 +154,19 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
 .conferencia li:last-child{border-bottom:none}
 .conferencia .nota{font-size:12px;color:var(--g500);margin:2px 0 6px}
 .conferencia select{padding:5px 8px;font-size:12.5px;border:1.5px solid var(--g200);border-radius:6px}
+.conferencia .num-input{width:52px;padding:4px 6px}
+.conferencia label.opcao{display:inline-flex;align-items:center;gap:4px;font-size:12px}
+.lista-vigencias{list-style:none;padding:0;margin:0;font-size:12.5px}
+.lista-vigencias li{padding:4px 0;border-bottom:1px solid var(--g100)}
+.faixa-info{background:#EEF5FB;border-color:#CFE1F1}
+.faixa-gravada{background:#F1F8F3;border-color:#BFE0CB}
+.faixa-alerta{background:#FFFBF0;border-color:#E8C77A}
+.faixa-revisao{background:#FEF0EE;border-color:#EBB9B2}
+.badge-origem{display:inline-block;padding:1px 8px;border-radius:12px;font-size:11px;font-weight:600;background:var(--g100);color:var(--g500)}
+.badge-origem.reconstruida{background:#FEF6E6;color:#9A6700}
+.badge-origem.gravada{background:#E4F5EC;color:var(--green)}
+.badge-origem.revisada{background:#FEF0EE;color:var(--red)}
+tr.linha-gravada td{background:#FAFCFB}
 .saving-tag{font-size:11px;color:var(--g400);margin-left:6px}
 
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px}
@@ -302,8 +315,14 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
     <h1>Lançamento mensal</h1>
     <div class="subtitle">V.R. e V.T. recalculados automaticamente conforme os dias informados.</div>
     <div class="dica-assiduidade" id="orientacao-ausencias">
-      <strong>Faltas justificadas</strong> e <strong>injustificadas</strong>: informe a quantidade de <strong>dias</strong> de ausência — esses dias reduzem os dias úteis de V.R./V.T.<br>
-      <strong>Atestados</strong>: informe a <strong>quantidade de atestados</strong> entregues no mês (não é número de dias e não desconta V.R./V.T.). Só o bônus de assiduidade usa essa contagem.
+      <strong>Faltas justificadas</strong> e <strong>injustificadas</strong>: informe a quantidade de <strong>dias</strong> de ausência.<br>
+      <strong>Atestados</strong>: informe a <strong>quantidade de atestados</strong> entregues no mês (não é número de dias).<br>
+      Os três campos alimentam o bônus de assiduidade e não alteram V.R./V.T.
+    </div>
+
+    <div class="card" id="faixa-competencia" style="display:none">
+      <div id="faixa-competencia-texto" style="font-size:13px;line-height:1.5"></div>
+      <div class="form-row" id="faixa-competencia-botoes" style="gap:10px;margin-top:10px"></div>
     </div>
 
     <details class="card conferencia" id="painel-conferencia" style="display:none">
@@ -345,7 +364,7 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <thead>
           <tr>
             <th><input type="checkbox" id="chk-select-all" title="Selecionar todos"></th>
-            <th>Colaborador</th><th>Mês</th><th>Não úteis</th><th>Home</th><th title="Quantidade de DIAS de falta com justificativa. Reduz os dias úteis de V.R./V.T.">Faltas justificadas (dias)</th><th title="Quantidade de DIAS de falta sem justificativa. Reduz os dias úteis de V.R./V.T.">Faltas injustificadas (dias)</th><th title="QUANTIDADE de atestados entregues no mês (não é número de dias). Não reduz V.R./V.T.">Atestados (qtd.)</th><th>Bônus apurado</th>
+            <th>Colaborador</th><th>Mês</th><th>Não úteis</th><th>Home</th><th title="Quantidade de DIAS de falta com justificativa. Alimenta o bônus; não altera V.R./V.T.">Faltas justificadas (dias)</th><th title="Quantidade de DIAS de falta sem justificativa. Alimenta o bônus; não altera V.R./V.T.">Faltas injustificadas (dias)</th><th title="QUANTIDADE de atestados entregues no mês (não é número de dias). Alimenta o bônus; não altera V.R./V.T.">Atestados (qtd.)</th><th>Bônus apurado</th>
             <th>Dias úteis</th><th>V.R.</th><th>V.T.</th><th>FLASH</th><th>P. Saúde</th>
             <th>Co-part.</th><th>TT Plano</th><th></th>
           </tr>
@@ -450,6 +469,10 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <select id="input-rota"><option value="">V.T. normal</option></select>
         <span class="sub-info erro" id="aviso-rota-colab" style="display:none">⚠ A rota gravada neste cadastro não existe mais. Escolha a rota correta (ou "V.T. normal"); se não mexer aqui, o vínculo antigo é mantido.</span>
       </div>
+      <div class="field" id="campo-vigencia-colab" style="display:none;min-width:240px">
+        <label>Mudanças de V.R./V.T./rota/plano valem a partir de</label>
+        <select id="select-vigencia-colab"></select>
+      </div>
       <div class="field">
         <label>Data do último ASO</label>
         <input type="date" id="input-aso-data" title="Ao cadastrar um novo colaborador, se ficar vazio o sistema usa a data de admissão (ASO admissional) como base.">
@@ -535,7 +558,7 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
   <!-- ═══ PARÂMETROS ═══ -->
   <div class="tab-pane" id="tab-parametros">
     <h1>Parâmetros gerais</h1>
-    <div class="subtitle">Valor diário de Vale Refeição e Vale Transporte, usado no cálculo de todos os colaboradores e meses.</div>
+    <div class="subtitle">Valor diário de Vale Refeição e Vale Transporte. Cada alteração vale <strong>a partir de uma competência</strong>: salvar não muda meses anteriores.</div>
 
     <div class="card" style="max-width:380px">
       <div class="form-row" style="flex-direction:column;align-items:stretch;gap:14px">
@@ -546,6 +569,18 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <div class="field">
           <label>Valor diário V.T. (R$)</label>
           <input type="number" step="0.01" id="input-vt">
+        </div>
+        <div class="field">
+          <label>Férias que tocam parte do mês</label>
+          <select id="select-regra-ferias">
+            <option value="qualquer-sobreposicao">Zerar V.R./V.T. do mês inteiro (regra atual)</option>
+            <option value="mes-inteiro">Zerar só se as férias cobrirem o mês inteiro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>V.R., V.T. e regra de férias valem a partir da competência</label>
+          <select id="select-vigencia-parametros"></select>
+          <span class="sub-info">Competências anteriores continuam com os valores que tinham. Escolha a competência atual para aplicar já, ou uma futura para programar.</span>
         </div>
         <div class="field">
           <label>Alertar férias a vencer com quantos dias de antecedência</label>
@@ -566,6 +601,12 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <button class="btn btn-primary" id="btn-salvar-config">Salvar</button>
         <span id="config-saved" style="display:none;color:var(--green);font-size:13px">Salvo!</span>
       </div>
+    </div>
+
+    <div class="card" id="card-vigencias-parametros" style="max-width:640px">
+      <strong style="font-size:13px;color:var(--navy)">Vigências registradas (V.R., V.T. e regra de férias)</strong>
+      <div class="sub-info" style="margin:4px 0 8px">Valor-base = o que vale para competências anteriores à primeira vigência abaixo.</div>
+      <ul id="lista-vigencias-parametros" class="lista-vigencias"></ul>
     </div>
 
     <h1 style="margin-top:36px">E-mails de Alerta</h1>
@@ -600,13 +641,17 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <label>Valor adicional diário (R$)</label>
         <input type="number" step="0.01" id="input-rota-valor">
       </div>
+      <div class="field" id="campo-vigencia-rota" style="display:none">
+        <label>Novo valor vale a partir de</label>
+        <select id="select-vigencia-rota"></select>
+      </div>
       <button class="btn btn-primary" id="btn-add-rota">Adicionar rota</button>
       <button class="btn btn-dark" id="btn-cancelar-rota" style="display:none">Cancelar</button>
     </div>
 
     <div class="card table-scroll" style="padding:0">
       <table>
-        <thead><tr><th>Rota</th><th>Valor adicional / dia</th><th></th></tr></thead>
+        <thead><tr><th>Rota</th><th>Valor adicional / dia</th><th>Vigências</th><th></th></tr></thead>
         <tbody id="rotas-tbody"></tbody>
       </table>
     </div>
@@ -636,9 +681,18 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
     <h1>Histórico</h1>
     <div class="subtitle">Meses já lançados no sistema.</div>
 
+    <div class="card" id="card-historico-protecao">
+      <strong style="font-size:13px;color:var(--navy)">Proteção das competências anteriores</strong>
+      <p class="sub-info" style="margin:6px 0 10px">Competências com <em>apuração gravada</em> mantêm os valores apurados: mudar parâmetro, rota ou cadastro depois não as altera, e a tela, este histórico, o Dashboard e o .xlsx leem o mesmo registro. Competências sem gravação são calculadas com os valores vigentes <em>naquela</em> competência. Registros <em>reconstruídos na implantação</em> foram recalculados com os dados disponíveis e <strong>não são o registro original</strong> — confira-os contra as planilhas pagas na época.</p>
+      <div class="form-row" style="gap:10px">
+        <button class="btn btn-dark" id="btn-gravar-historico">Gravar apuração das competências anteriores</button>
+        <span id="historico-protecao-resultado" class="sub-info"></span>
+      </div>
+    </div>
+
     <div class="card" style="padding:0;overflow-x:auto">
       <table>
-        <thead><tr><th>Mês</th><th>Colaboradores</th><th>Total FLASH</th><th>Total plano de saúde</th><th></th></tr></thead>
+        <thead><tr><th>Mês</th><th>Colaboradores</th><th>Total FLASH</th><th>Total plano de saúde</th><th>Apuração</th><th></th></tr></thead>
         <tbody id="historico-tbody"></tbody>
       </table>
     </div>
@@ -1046,6 +1100,11 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 // tests/calculo/*.test.mjs. Mantenha as marcas CALCULO-INICIO/FIM.
 // CALCULO-INICIO
 const MES_INICIO_ASSIDUIDADE = '2026-11';
+// Regra de férias padrão = a regra validada e documentada na aba Férias: qualquer
+// período de férias que toque o mês zera V.R./V.T. do mês inteiro. A alternativa
+// 'mes-inteiro' só vale quando registrada como parâmetro com vigência.
+const REGRA_FERIAS_PADRAO = 'qualquer-sobreposicao';
+const REGRAS_FERIAS = ['qualquer-sobreposicao', 'mes-inteiro'];
 
 // Número finito ou 0 -- campo ausente/inválido nunca vira NaN (que o
 // formatBRL mostraria como "R$ 0,00", escondendo o erro).
@@ -1061,25 +1120,117 @@ function parseValorMonetario(v) {
   return NaN;
 }
 
-// Dias de ausência que reduzem os dias úteis (e portanto V.R. e V.T.).
-//  - Competências até 2026-10: regra antiga, campo "Faltas/Atest." (legado),
-//    mantida como estava para não reprocessar o histórico.
-//  - Competências a partir de 2026-11: SOMENTE os campos específicos de dias
-//    (faltas justificadas + injustificadas). "Atestados (qtd.)" é contagem de
-//    documentos, não de dias, e não desconta. O "Faltas/Atest." legado deixa de
-//    descontar (evita desconto duplicado da mesma ausência) e fica na lista de
-//    revisão até alguém classificar o lançamento.
-function diasAusenciaDescontados(l) {
-  if (l.mesReferencia < MES_INICIO_ASSIDUIDADE) return numeroSeguro(l.faltasAtestado);
-  return numeroSeguro(valorAssiduidade(l.faltasJustificadas)) + numeroSeguro(valorAssiduidade(l.faltasInjustificadas));
+const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+
+// ── Competências e vigência ─────────────────────────────────────
+// Alterar um parâmetro ou cadastro NUNCA reescreve o passado: a mudança entra
+// como uma "vigência" que começa numa competência (AAAA-MM) e só vale dali em
+// diante. Sem vigência registrada vale o valor-base do documento. A competência
+// atual vem do relógio (nunca de um mês fixo no código).
+const ehCompetencia = m => typeof m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+
+function competenciaDe(data = new Date()) {
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
 }
 
-// Lançamento a partir de 2026-11 que ainda traz "Faltas/Atest." antigo != 0 e
-// ainda não foi revisado: precisa de classificação humana (dias x atestados).
+function somarMeses(mes, delta) {
+  const [ano, m] = mes.split('-').map(Number);
+  const d = new Date(ano, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+const temChave = (obj, chave) => Object.prototype.hasOwnProperty.call(obj, chave);
+
+// Valor de `chave` vigente na competência `mes`: a última vigência com início <= mes
+// que traga essa chave; sem nenhuma, o valor-base. (null é um valor válido: "sem rota".)
+function vigenteEm(base, vigencias, chave, mes) {
+  let valor = base ? base[chave] : undefined;
+  if (vigencias && typeof vigencias === 'object') {
+    for (const inicio of Object.keys(vigencias).filter(k => ehCompetencia(k) && k <= mes).sort()) {
+      const v = vigencias[inicio];
+      if (v && typeof v === 'object' && temChave(v, chave)) valor = v[chave];
+    }
+  }
+  return valor;
+}
+
+function configNoMes(config, mes) {
+  const r = { ...config };
+  for (const k of ['valorDiarioVA', 'valorDiarioVT', 'regraFerias']) r[k] = vigenteEm(config, config.vigencias, k, mes);
+  if (!REGRAS_FERIAS.includes(r.regraFerias)) r.regraFerias = REGRA_FERIAS_PADRAO;
+  return r;
+}
+
+function rotaNoMes(rota, mes) {
+  return { ...rota, valorAdicional: vigenteEm(rota, rota.vigencias, 'valorAdicional', mes) };
+}
+
+const CAMPOS_BENEFICIO = ['recebeVA', 'recebeVT', 'rotaId', 'valorPlanoSaude'];
+function colaboradorNoMes(c, mes) {
+  const r = { ...c };
+  for (const k of CAMPOS_BENEFICIO) r[k] = vigenteEm(c, c.vigencias, k, mes);
+  return r;
+}
+
+// A vigência nova só pode começar na competência atual ou depois. Corrigir um mês
+// anterior exige a ação explícita de revisão da competência, nunca um "salvar".
+// Também não pode começar numa competência que já tem apuração gravada (`mesesGravados`):
+// ela é protegida, e a vigência só valeria "no papel".
+function validarInicioVigencia(inicio, hoje = new Date(), mesesGravados = new Set()) {
+  if (!ehCompetencia(inicio)) return { ok: false, erro: 'Informe a competência de início (AAAA-MM).' };
+  const atual = competenciaDe(hoje);
+  if (inicio < atual) return { ok: false, erro: `A vigência não pode começar em competência anterior a ${atual}. Para corrigir um mês já passado use "Revisar competência".` };
+  if (mesesGravados.has(inicio)) return { ok: false, erro: `A competência ${inicio} já tem apuração gravada (fechada). Escolha uma competência posterior ou use "Revisar competência".` };
+  return { ok: true };
+}
+
+// Competências oferecidas para o início de uma vigência: da atual até `quantas` à frente,
+// sem as que já têm apuração gravada.
+function opcoesInicioVigencia(hoje = new Date(), quantas = 12, mesesGravados = new Set()) {
+  const atual = competenciaDe(hoje);
+  return Array.from({ length: quantas + 1 }, (_, i) => somarMeses(atual, i)).filter(m => !mesesGravados.has(m));
+}
+
+// Trecho a gravar com setDoc(..., { merge: true }): o merge de mapas do Firestore
+// preserva as demais vigências do documento (nada do passado é tocado).
+function montarPatchVigencia(inicio, valores, agoraISO) {
+  const entrada = { registradoEm: agoraISO };
+  for (const [k, v] of Object.entries(valores)) {
+    if (v === undefined) throw new Error(`Valor indefinido em ${k}`);
+    entrada[k] = v;
+  }
+  return { vigencias: { [inicio]: entrada } };
+}
+
+// Lista as vigências registradas de um documento (para a tela de histórico).
+function listarVigencias(entidade, chaves) {
+  const saida = [];
+  const vig = entidade && entidade.vigencias;
+  if (!vig || typeof vig !== 'object') return saida;
+  for (const inicio of Object.keys(vig).filter(ehCompetencia).sort()) {
+    for (const chave of chaves) if (temChave(vig[inicio], chave)) saida.push({ inicio, chave, valor: vig[inicio][chave], registradoEm: vig[inicio].registradoEm ?? null });
+  }
+  return saida;
+}
+
+// ── Ausências (regra validada) ──────────────────────────────────
+// Regra validada (commit 8efdbce): SÓ o campo "Faltas/Atest." (faltasAtestado)
+// reduz os dias úteis e, portanto, V.R. e V.T. Os campos Faltas justificadas /
+// injustificadas (dias) e Atestados (qtd.) alimentam apenas o bônus. Tirar a
+// coluna da tela não cria regra nova: o valor já gravado continua valendo, a
+// menos que a revisão manual registre que foi lançado por engano.
+function diasAusenciaDescontados(l) {
+  const rev = l.faltasAtestadoRevisao;
+  if (rev && rev.decisao === 'remover') return 0;
+  return numeroSeguro(l.faltasAtestado);
+}
+
+// Lançamento a partir de 2026-11 com "Faltas/Atest." != 0 e sem revisão registrada:
+// o desconto continua (regra validada), mas o total é provisório até a revisão.
 function legadoFaltasPendente(l) {
   return l.mesReferencia >= MES_INICIO_ASSIDUIDADE
     && numeroSeguro(l.faltasAtestado) !== 0
-    && !l.faltasAtestadoRevisadoEm;
+    && !l.faltasAtestadoRevisao;
 }
 
 // Campos de frequência (a partir de 2026-11). Dias de ausência x quantidade de
@@ -1106,9 +1257,31 @@ function calcularBonusAssiduidade(lancamento) {
   return justificadas === 2 ? 150 : 300;
 }
 
+// ── Férias ──────────────────────────────────────────────────────
+const ehDataISO = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+// Quais períodos de férias tocam o mês, quantos dias de calendário do mês ficam
+// cobertos e se o mês inteiro está coberto. `zera` aplica a regra vigente:
+//  - 'qualquer-sobreposicao' (padrão validado): qualquer dia de férias no mês zera;
+//  - 'mes-inteiro': só zera se TODOS os dias do mês estão em férias.
+function analisarFerias(periodos, mes, regra) {
+  const [ano, m] = mes.split('-').map(Number);
+  const diasNoMes = new Date(ano, m, 0).getDate();
+  const dia = d => `${mes}-${String(d).padStart(2, '0')}`;
+  const validos = (periodos || []).filter(p => p && ehDataISO(p.gozadaInicio) && ehDataISO(p.gozadaFim));
+  const tocam = validos.filter(p => p.gozadaInicio <= dia(diasNoMes) && p.gozadaFim >= dia(1));
+  let cobertos = 0;
+  for (let d = 1; d <= diasNoMes; d++) if (tocam.some(p => p.gozadaInicio <= dia(d) && p.gozadaFim >= dia(d))) cobertos++;
+  const cobreMes = cobertos === diasNoMes;
+  const zera = regra === 'mes-inteiro' ? cobreMes : tocam.length > 0;
+  return {
+    zera, cobreMes, diasCobertos: cobertos, diasNoMes, regra,
+    periodos: tocam.map(p => ({ inicio: p.gozadaInicio, fim: p.gozadaFim })),
+  };
+}
+
 function calcMonthlyEntry({ diasNoMes, diasNaoUteis, diasHomeOffice, diasAusencia, coParticipacao, valorPlanoSaude, valorDiarioVA, valorDiarioVT }) {
   const diasUteis = numeroSeguro(diasNoMes) - numeroSeguro(diasNaoUteis) - numeroSeguro(diasAusencia);
-  const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
   const valorVA = round2(diasUteis * numeroSeguro(valorDiarioVA));
   // Dias elegíveis ao V.T. = dias úteis - dias de home office; cada dia paga o
   // V.T. diário + o adicional da rota intermunicipal (já somado em valorDiarioVT).
@@ -1120,23 +1293,29 @@ function calcMonthlyEntry({ diasNoMes, diasNaoUteis, diasHomeOffice, diasAusenci
 
 // Situação do vínculo colaborador -> rota intermunicipal. Nunca "adivinha" a
 // rota: id ausente = V.T. normal; id que não existe mais ou valor inválido =
-// V.T. normal COM aviso (antes isso passava em silêncio).
-function resolverRotaColaborador(colaborador, rotasMap) {
+// V.T. normal COM aviso (antes isso passava em silêncio). Com `mes`, o valor
+// adicional é o vigente naquela competência.
+function resolverRotaColaborador(colaborador, rotasMap, mes) {
   const rotaId = colaborador.rotaId == null ? '' : String(colaborador.rotaId).trim();
   if (!rotaId) return { status: 'sem-rota', rotaId: null, rota: null, adicional: 0 };
-  const rota = rotasMap.get(rotaId);
-  if (!rota) return { status: 'rota-inexistente', rotaId, rota: null, adicional: 0 };
+  const bruta = rotasMap.get(rotaId);
+  if (!bruta) return { status: 'rota-inexistente', rotaId, rota: null, adicional: 0 };
+  const rota = mes ? rotaNoMes(bruta, mes) : bruta;
   const adicional = parseValorMonetario(rota.valorAdicional);
   if (!Number.isFinite(adicional) || adicional < 0) return { status: 'valor-invalido', rotaId, rota, adicional: 0 };
   return { status: 'ok', rotaId, rota, adicional };
 }
 
 // Aplica as regras por colaborador (recebe V.R./V.T., rota intermunicipal,
-// férias) sobre o cálculo puro. Além dos valores devolve `avisos`: o MOTIVO de
-// cada zero ou desvio, para a tela explicar em vez de só mostrar R$ 0,00.
-function calcularLinhaColaborador(entry, colaborador, config, rotasMap) {
-  const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
-  const vinculoRota = resolverRotaColaborador(colaborador, rotasMap);
+// férias) sobre o cálculo puro, SEMPRE com os parâmetros, o cadastro e a rota
+// vigentes na competência do lançamento (nunca os valores "de hoje"). Além dos
+// valores devolve `avisos`: o MOTIVO de cada zero ou desvio.
+// Depende de feriasDoColaborador(colaboradorId) -> períodos de férias (fornecida pelo app).
+function calcularLinhaColaborador(entry, colaboradorBruto, configBruta, rotasMap) {
+  const mes = entry.mesReferencia;
+  const colaborador = colaboradorNoMes(colaboradorBruto, mes);
+  const config = configNoMes(configBruta, mes);
+  const vinculoRota = resolverRotaColaborador(colaborador, rotasMap, mes);
   const valorDiarioVTEfetivo = numeroSeguro(config.valorDiarioVT) + vinculoRota.adicional;
 
   const calc = calcMonthlyEntry({
@@ -1147,20 +1326,31 @@ function calcularLinhaColaborador(entry, colaborador, config, rotasMap) {
   });
 
   const avisos = [];
-  const deFerias = estaDeFeriasNoMes(entry.colaboradorId, entry.mesReferencia);
+  const ferias = analisarFerias(feriasDoColaborador(entry.colaboradorId), mes, config.regraFerias);
+  const deFerias = ferias.zera;
   if (deFerias) {
     calc.valorVA = 0;
     calc.valorVT = 0;
-    avisos.push({ codigo: 'ferias', texto: 'Férias no mês: V.R. e V.T. zerados pela regra de férias' });
+    avisos.push({ codigo: 'ferias', texto: ferias.cobreMes
+      ? 'Férias cobrem o mês inteiro: V.R. e V.T. zerados'
+      : `Férias tocam ${ferias.diasCobertos} dia(s) do mês: V.R. e V.T. zerados pela regra de férias vigente (qualquer dia de férias zera o mês)` });
   } else {
+    if (ferias.periodos.length) avisos.push({ codigo: 'ferias-parciais', texto: `Férias em ${ferias.diasCobertos} dia(s) do mês: V.R./V.T. calculados pelos dias informados (ajuste "Não úteis" se for o caso)` });
     if (colaborador.recebeVA === false) { calc.valorVA = 0; avisos.push({ codigo: 'nao-recebe-va', texto: 'Cadastro: não recebe V.R.' }); }
     if (colaborador.recebeVT === false) { calc.valorVT = 0; avisos.push({ codigo: 'nao-recebe-vt', texto: 'Cadastro: não recebe V.T.' }); }
   }
   calc.totalFlash = round2(calc.valorVA + calc.valorVT);
   calc.deFerias = deFerias;
+  calc.ferias = ferias;
   calc.rota = vinculoRota;
   calc.adicionalRotaDia = vinculoRota.adicional;
   calc.valorDiarioVTEfetivo = valorDiarioVTEfetivo;
+  calc.insumos = {
+    valorDiarioVA: numeroSeguro(config.valorDiarioVA), valorDiarioVT: numeroSeguro(config.valorDiarioVT),
+    rotaId: vinculoRota.rotaId, rotaNome: vinculoRota.rota ? vinculoRota.rota.nome : null,
+    recebeVA: colaborador.recebeVA !== false, recebeVT: colaborador.recebeVT !== false,
+    valorPlanoSaude: numeroSeguro(colaborador.valorPlanoSaude), regraFerias: config.regraFerias,
+  };
 
   if (vinculoRota.status === 'rota-inexistente') {
     avisos.push({ codigo: 'rota-inexistente', texto: 'Rota intermunicipal vinculada não existe mais (V.T. calculado sem adicional)' });
@@ -1174,19 +1364,142 @@ function calcularLinhaColaborador(entry, colaborador, config, rotasMap) {
   }
   const faltando = ['diasNoMes', 'diasNaoUteis', 'diasHomeOffice'].filter(campo => !Number.isFinite(Number(entry[campo])) || entry[campo] === null || entry[campo] === undefined || entry[campo] === '');
   if (faltando.length) avisos.push({ codigo: 'campos-ausentes', texto: `Lançamento sem valor em: ${faltando.join(', ')} (tratado como 0)` });
-  if (legadoFaltasPendente(entry)) avisos.push({ codigo: 'legado-faltas', texto: 'Faltas/Atest. antigo preenchido: classificar em dias de falta ou atestados (não desconta mais)' });
+  if (legadoFaltasPendente(entry)) avisos.push({ codigo: 'legado-faltas', texto: `Total provisório: inclui desconto de ${numeroSeguro(entry.faltasAtestado)} dia(s) do campo antigo "Faltas/Atest." ainda não revisado` });
 
   calc.avisos = avisos;
   return calc;
 }
 
-// Monta cabeçalho + linhas da exportação .xlsx. `itens` = [{ l, c, calc }].
-// Competências até 2026-10 mantêm o layout antigo (com "FALTAS / ATESTADO");
-// a partir de 2026-11 a coluna antiga sai e entram os campos de frequência, o
-// bônus e as observações (motivo de zeros/desvios).
+// ── Apuração gravada (competências protegidas) ──────────────────
+// Um lançamento com `apuracao` gravada é a fonte dos valores daquela competência:
+// tela, Histórico, Dashboard e .xlsx leem DELE e nunca recalculam com parâmetros
+// de hoje. origem: 'fechamento' (valores apurados no fechamento), 'reconstruida'
+// (recalculada na implantação a partir dos dados disponíveis -- NÃO é o registro
+// original) ou 'revisada' (alterada por revisão explícita, com log em `revisoes`).
+const CHAVES_APURACAO = ['diasUteis', 'valorVA', 'valorVT', 'totalFlash', 'totalPlano'];
+const ROTULO_ORIGEM = {
+  fechamento: 'gravada no fechamento',
+  reconstruida: 'reconstruída na implantação (não é o registro original)',
+  revisada: 'gravada e revisada',
+};
+
+function apuracaoValida(a) {
+  return !!a && typeof a === 'object' && CHAVES_APURACAO.every(k => typeof a[k] === 'number' && Number.isFinite(a[k]));
+}
+
+// O Firestore rejeita `undefined`: remove em profundidade antes de gravar.
+function semUndefined(v) {
+  if (Array.isArray(v)) return v.map(semUndefined);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, semUndefined(x)]));
+  return v;
+}
+
+// `c` = cadastro (bruto) do colaborador; `calc` = resultado de calcularLinhaColaborador.
+function montarApuracao(l, c, calc, origem, agoraISO) {
+  return semUndefined({
+    versao: 1, origem, gravadaEm: agoraISO,
+    nome: c ? c.nome : null, salarioBase: c ? numeroSeguro(c.salarioBase) : null,
+    diasNoMes: numeroSeguro(l.diasNoMes), diasNaoUteis: numeroSeguro(l.diasNaoUteis), diasHomeOffice: numeroSeguro(l.diasHomeOffice),
+    diasAusencia: diasAusenciaDescontados(l), coParticipacao: numeroSeguro(l.coParticipacao),
+    diasUteis: calc.diasUteis, valorVA: calc.valorVA, valorVT: calc.valorVT, totalFlash: calc.totalFlash, totalPlano: calc.totalPlano,
+    bonus: calcularBonusAssiduidade(l),
+    deFerias: !!calc.deFerias, ferias: calc.ferias || null,
+    adicionalRotaDia: calc.adicionalRotaDia, rotaStatus: calc.rota ? calc.rota.status : 'sem-rota',
+    ...(calc.insumos || {}),
+    avisos: (calc.avisos || []).map(a => ({ codigo: a.codigo, texto: a.texto })),
+  });
+}
+
+// Devolve, a partir da apuração gravada, um objeto no mesmo formato do calc ao vivo.
+function calcDaApuracao(a) {
+  return {
+    diasUteis: a.diasUteis, valorVA: a.valorVA, valorVT: a.valorVT, totalFlash: a.totalFlash, totalPlano: a.totalPlano,
+    deFerias: !!a.deFerias, ferias: a.ferias || null, adicionalRotaDia: numeroSeguro(a.adicionalRotaDia),
+    valorDiarioVTEfetivo: numeroSeguro(a.valorDiarioVT) + numeroSeguro(a.adicionalRotaDia),
+    rota: { status: a.rotaStatus || 'sem-rota', rotaId: a.rotaId ?? null, rota: a.rotaNome ? { nome: a.rotaNome } : null, adicional: numeroSeguro(a.adicionalRotaDia) },
+    insumos: { valorDiarioVA: a.valorDiarioVA, valorDiarioVT: a.valorDiarioVT, rotaId: a.rotaId ?? null, rotaNome: a.rotaNome ?? null, recebeVA: a.recebeVA, recebeVT: a.recebeVT, valorPlanoSaude: a.valorPlanoSaude, regraFerias: a.regraFerias },
+    avisos: Array.isArray(a.avisos) ? a.avisos : [],
+  };
+}
+
+// Fonte única das linhas de apuração para tela, Histórico, Dashboard e .xlsx.
+function linhaApurada(l, colaborador, config, rotasMap) {
+  if (apuracaoValida(l.apuracao)) {
+    return { calc: calcDaApuracao(l.apuracao), congelada: true, origem: l.apuracao.origem || 'fechamento', apuracao: l.apuracao };
+  }
+  return { calc: colaborador ? calcularLinhaColaborador(l, colaborador, config, rotasMap) : null, congelada: false, origem: null, apuracao: null };
+}
+
+// Dados de cadastro a EXIBIR: se a linha está gravada, valem os da gravação (o
+// cadastro de hoje pode ter mudado ou o colaborador pode ter sido removido).
+function colaboradorParaExibicao(l, colaborador) {
+  if (apuracaoValida(l.apuracao)) {
+    const a = l.apuracao;
+    return { nome: a.nome ?? (colaborador ? colaborador.nome : '(colaborador removido)'), salarioBase: a.salarioBase ?? (colaborador ? colaborador.salarioBase : 0), valorPlanoSaude: numeroSeguro(a.valorPlanoSaude) };
+  }
+  return colaborador || null;
+}
+
+// Plano de gravação da apuração -- puro e idempotente: só inclui lançamentos que
+// AINDA não têm apuração gravada, nunca sobrescreve, e devolve a lista de quem não
+// dá para reconstruir (colaborador removido). `mes` limita a uma competência;
+// `ate` limita a competências até (inclusive) o valor dado.
+function planejarGravacaoApuracao({ lancamentos, colaboradores, config, rotasMap, origem, agoraISO, mes = null, ate = null }) {
+  const operacoes = [], naoReconstruiveis = [];
+  let jaGravados = 0;
+  for (const l of lancamentos) {
+    if (mes && l.mesReferencia !== mes) continue;
+    if (ate && l.mesReferencia > ate) continue;
+    if (apuracaoValida(l.apuracao)) { jaGravados++; continue; }
+    const c = colaboradores.get(l.colaboradorId);
+    if (!c) { naoReconstruiveis.push({ id: l.id, mesReferencia: l.mesReferencia, colaboradorId: l.colaboradorId }); continue; }
+    const calc = calcularLinhaColaborador(l, c, config, rotasMap);
+    operacoes.push({ id: l.id, mesReferencia: l.mesReferencia, apuracao: montarApuracao(l, c, calc, origem, agoraISO) });
+  }
+  return { operacoes, jaGravados, naoReconstruiveis };
+}
+
+// Diferença entre duas apurações (para o log de revisão).
+function diferencaApuracao(antes, depois) {
+  const campos = [...CHAVES_APURACAO, 'bonus'];
+  return campos.filter(k => (antes ? antes[k] : undefined) !== (depois ? depois[k] : undefined))
+    .map(k => ({ campo: k, de: antes ? antes[k] ?? null : null, para: depois ? depois[k] ?? null : null }));
+}
+
+// Registro de uma revisão (gravado em lancamentos/{id}.revisoes[chave]).
+function montarRegistroRevisao({ motivo, campo, de, para, antes, depois, agoraISO }) {
+  return semUndefined({
+    em: agoraISO, motivo, campo, de: de ?? null, para: para ?? null,
+    mudancas: diferencaApuracao(antes, depois),
+  });
+}
+
+// Resumo por competência usado por Histórico e Dashboard (mesma fonte da tela).
+function resumirPorMes(lancamentos, colaboradores, config, rotasMap) {
+  const porMes = new Map();
+  for (const l of lancamentos) {
+    const { calc, congelada, origem } = linhaApurada(l, colaboradores.get(l.colaboradorId), config, rotasMap);
+    if (!calc) continue;
+    const r = porMes.get(l.mesReferencia) || { colaboradores: 0, totalFlash: 0, totalPlano: 0, gravadas: 0, reconstruidas: 0, naoGravadas: 0 };
+    r.colaboradores += 1;
+    r.totalFlash = round2(r.totalFlash + calc.totalFlash);
+    r.totalPlano = round2(r.totalPlano + calc.totalPlano);
+    if (!congelada) r.naoGravadas += 1;
+    else if (origem === 'reconstruida') r.reconstruidas += 1;
+    else r.gravadas += 1;
+    porMes.set(l.mesReferencia, r);
+  }
+  return porMes;
+}
+
+// Monta cabeçalho + linhas da exportação .xlsx. `itens` = [{ l, c, calc, congelada, origem }]
+// (c já é o cadastro a exibir; calc vem de linhaApurada). Competências até 2026-10
+// mantêm o layout antigo (com "FALTAS / ATESTADO"); a partir de 2026-11 a coluna
+// antiga sai e entram os campos de frequência, o bônus e as observações. A última
+// coluna diz de onde vieram os valores (calculada, gravada, reconstruída...).
 function montarPlanilhaMes(mesReferencia, itens) {
-  const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
   const novo = mesReferencia >= MES_INICIO_ASSIDUIDADE;
+  const origemTexto = ({ congelada, origem }) => (congelada ? `Apuração ${ROTULO_ORIGEM[origem] || origem}` : 'Calculada com as vigências da competência (ainda não gravada)');
   const colunas = [
     ['COLABORADOR', ({ c }) => c.nome],
     ['SAL. BASE', ({ c }) => c.salarioBase],
@@ -1209,6 +1522,7 @@ function montarPlanilhaMes(mesReferencia, itens) {
     ['CO-PART.', ({ l }) => l.coParticipacao],
     ['TT PLANO', ({ calc }) => calc.totalPlano],
     ...(novo ? [['OBSERVAÇÕES', ({ calc }) => calc.avisos.map(a => a.texto).join(' | ')]] : []),
+    ['APURAÇÃO', origemTexto],
   ];
   const header = colunas.map(([nome]) => nome);
   const rows = itens.map(item => colunas.map(([, valor]) => valor(item)));
@@ -1221,6 +1535,15 @@ function montarPlanilhaMes(mesReferencia, itens) {
   return { header, rows };
 }
 // CALCULO-FIM
+
+// Ligação do bloco puro com o relógio e com os dados carregados da tela.
+const competenciaAtual = () => competenciaDe(new Date());
+// Competências que já têm apuração gravada (protegidas): não aceitam nova vigência.
+function mesesComApuracaoGravada() {
+  return new Set((todosLancamentosDocs || []).filter(l => apuracaoValida(l.apuracao)).map(l => l.mesReferencia));
+}
+const validarInicioVigenciaApp = inicio => validarInicioVigencia(inicio, new Date(), mesesComApuracaoGravada());
+function feriasDoColaborador(colaboradorId) { return todasFeriasMap.get(colaboradorId) || []; }
 
 function formatBRL(v) {
   return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1251,6 +1574,7 @@ let rotasMap = new Map(); // id -> {nome, valorAdicional}
 // (antes disso rotasMap/config estão vazios e tudo pareceria "rota inexistente").
 let rotasCarregadas = false;
 let configCarregada = false;
+let feriasCarregadas = false;
 let selecionadosColab = new Set();
 let config = { valorDiarioVA: 0, valorDiarioVT: 0, diasAlertaFerias: 360, asoPeriodicidadePadrao: 12, direitoFeriasPadrao: 30 };
 let mesAtual = mesAtualStr();
@@ -1317,6 +1641,7 @@ function iniciarApp() {
     document.getElementById(id).addEventListener('click', () => document.querySelector('.tab-btn[data-tab="colaboradores"]').click());
   }
   document.getElementById('btn-salvar-config').addEventListener('click', salvarConfig);
+  document.getElementById('btn-gravar-historico').addEventListener('click', gravarHistoricoAnterior);
 
   document.getElementById('chk-select-all').addEventListener('change', (e) => {
     const marcarTodos = e.target.checked;
@@ -1550,9 +1875,9 @@ function calcularStatusASO(c) {
 
 // Legenda da rota intermunicipal na lista de Colaboradores (antes não havia
 // como ver, sem abrir a edição, quem tinha rota ou se o vínculo estava quebrado).
-function descreverRotaColaborador(c) {
+function descreverRotaColaborador(ef) {
   if (!rotasCarregadas) return '';
-  const v = resolverRotaColaborador(c, rotasMap);
+  const v = resolverRotaColaborador(ef, rotasMap, competenciaAtual());
   // "V.T. normal" explícito: quem deveria ter rota e não tem (vínculo nunca salvo)
   // fica visível na lista, ao lado de quem tem.
   if (v.status === 'sem-rota') return '<span class="sub-info">V.T. normal (sem rota)</span>';
@@ -1572,8 +1897,9 @@ function renderColaboradoresTable() {
     return;
   }
   tbody.innerHTML = linhas.map(([id, c]) => {
-    const recebeVA = c.recebeVA !== false;
-    const recebeVT = c.recebeVT !== false;
+    const ef = colaboradorNoMes(c, competenciaAtual()); // vigente na competência atual (o valor-base pode ser antigo)
+    const recebeVA = ef.recebeVA !== false;
+    const recebeVT = ef.recebeVT !== false;
     const aso = calcularStatusASO(c);
     const emFerias = estaDeFeriasHoje(id);
     // Esta tabela já só lista quem está ATIVO (ver filtro acima) -- por isso
@@ -1592,10 +1918,10 @@ function renderColaboradoresTable() {
       <td>${c.areaAtuacao || '—'}</td>
       <td>${c.setor || '—'}</td>
       <td>${formatBRL(c.salarioBase)}</td>
-      <td>${c.valorPlanoSaude > 0 ? formatBRL(c.valorPlanoSaude) : '—'}</td>
+      <td>${ef.valorPlanoSaude > 0 ? formatBRL(ef.valorPlanoSaude) : '—'}</td>
       <td>${statusCell}</td>
       <td><button class="badge ${recebeVA ? 'ativo' : 'inativo'}" data-toggle-va="${id}" data-va="${recebeVA}">${recebeVA ? 'Recebe' : 'Não recebe'}</button></td>
-      <td><button class="badge ${recebeVT ? 'ativo' : 'inativo'}" data-toggle-vt="${id}" data-vt="${recebeVT}">${recebeVT ? 'Recebe' : 'Não recebe'}</button>${descreverRotaColaborador(c)}</td>
+      <td><button class="badge ${recebeVT ? 'ativo' : 'inativo'}" data-toggle-vt="${id}" data-vt="${recebeVT}">${recebeVT ? 'Recebe' : 'Não recebe'}</button>${descreverRotaColaborador(ef)}</td>
       <td><span class="badge ${aso.classe}" title="${c.asoData ? 'Último ASO: ' + c.asoData : 'ASO nunca cadastrado'}">${aso.texto}</span></td>
       <td>${c.dataNascimento ? formatarDataBR(c.dataNascimento) : '—'}</td>
       <td style="text-align:right;white-space:nowrap">
@@ -1633,14 +1959,14 @@ function renderColaboradoresTable() {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.toggleVa;
       const recebeVA = btn.dataset.va === 'true';
-      await updateDoc(doc(db, 'colaboradores', id), { recebeVA: !recebeVA });
+      await registrarVigenciaColaboradores([id], { recebeVA: !recebeVA }, competenciaAtual());
     });
   });
   tbody.querySelectorAll('[data-toggle-vt]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.toggleVt;
       const recebeVT = btn.dataset.vt === 'true';
-      await updateDoc(doc(db, 'colaboradores', id), { recebeVT: !recebeVT });
+      await registrarVigenciaColaboradores([id], { recebeVT: !recebeVT }, competenciaAtual());
     });
   });
   tbody.querySelectorAll('[data-edit-id]').forEach(btn => {
@@ -1801,16 +2127,27 @@ function irParaColaboradorEm(tabName, colaboradorId) {
   if (btnVoltarId) document.getElementById(btnVoltarId).style.display = 'inline-block';
 }
 
+// Alteração de cadastro que entra no cálculo (V.R., V.T., rota, plano) = vigência: vale
+// da competência `inicio` em diante e NUNCA muda competências anteriores. O valor-base
+// do documento não é tocado (o merge de mapas preserva as demais vigências).
+async function registrarVigenciaColaboradores(ids, valores, inicio) {
+  const valido = validarInicioVigenciaApp(inicio);
+  if (!valido.ok) { alert(valido.erro); return false; }
+  const patch = montarPatchVigencia(inicio, valores, agoraISO());
+  const batch = writeBatch(db);
+  for (const id of ids) batch.set(doc(db, 'colaboradores', id), patch, { merge: true });
+  await batch.commit();
+  return true;
+}
+
 async function aplicarEmLoteColaborador(campo, valor) {
   if (selecionadosColab.size === 0) {
     alert('Marque pelo menos um colaborador na tabela antes de aplicar.');
     return;
   }
-  const batch = writeBatch(db);
-  for (const id of selecionadosColab) {
-    batch.update(doc(db, 'colaboradores', id), { [campo]: valor });
-  }
-  await batch.commit();
+  const inicio = competenciaAtual();
+  if (!confirm(`Aplicar a ${selecionadosColab.size} colaborador(es) a partir de ${formatCompetencia(inicio)}? Competências anteriores não mudam.`)) return;
+  await registrarVigenciaColaboradores([...selecionadosColab], { [campo]: valor }, inicio);
 }
 
 let editandoColaboradorId = null;
@@ -1864,10 +2201,13 @@ function preencherFormularioColaborador(id) {
   document.getElementById('input-afastamento-obs').value = c.observacaoAfastamento || '';
   atualizarCamposSituacaoColaborador();
   document.getElementById('input-salario').value = c.salarioBase;
-  document.getElementById('input-plano').value = c.valorPlanoSaude || '';
-  definirBadgeForm('toggle-form-va', c.recebeVA !== false);
-  definirBadgeForm('toggle-form-vt', c.recebeVT !== false);
-  definirRotaNoFormulario(c.rotaId);
+  const ef = colaboradorNoMes(c, competenciaAtual()); // o que vale na competência atual
+  document.getElementById('input-plano').value = ef.valorPlanoSaude || '';
+  definirBadgeForm('toggle-form-va', ef.recebeVA !== false);
+  definirBadgeForm('toggle-form-vt', ef.recebeVT !== false);
+  definirRotaNoFormulario(ef.rotaId);
+  preencherSelectVigencia('select-vigencia-colab');
+  document.getElementById('campo-vigencia-colab').style.display = '';
   document.getElementById('input-aso-data').value = c.asoData || '';
   document.getElementById('input-nascimento').value = c.dataNascimento || '';
 }
@@ -1911,6 +2251,7 @@ function limparFormularioColaborador() {
   definirBadgeForm('toggle-form-va', true);
   definirBadgeForm('toggle-form-vt', true);
   definirRotaNoFormulario('');
+  document.getElementById('campo-vigencia-colab').style.display = 'none';
   document.getElementById('input-aso-data').value = '';
   document.getElementById('input-nascimento').value = '';
 }
@@ -1965,7 +2306,8 @@ async function criarColaborador() {
   const recebeVA = document.getElementById('toggle-form-va').dataset.value === 'true';
   const recebeVT = document.getElementById('toggle-form-vt').dataset.value === 'true';
   let rotaId = document.getElementById('input-rota').value || null;
-  if (rotaId === ROTA_PERDIDA) rotaId = (colaboradoresMap.get(editandoColaboradorId) || {}).rotaId ?? null; // mantém o vínculo antigo até escolherem
+  const efetivoAtual = colaboradorNoMes(colaboradoresMap.get(editandoColaboradorId) || {}, competenciaAtual());
+  if (rotaId === ROTA_PERDIDA) rotaId = efetivoAtual.rotaId ?? null; // mantém o vínculo antigo até escolherem
   let asoData = document.getElementById('input-aso-data').value || null;
   const dataNascimento = document.getElementById('input-nascimento').value || null;
   if (!nome || !salarioBase) { alert('Nome e salário base são obrigatórios.'); return; }
@@ -2017,7 +2359,23 @@ async function criarColaborador() {
   };
 
   if (editandoColaboradorId) {
-    await updateDoc(doc(db, 'colaboradores', editandoColaboradorId), payloadComum);
+    // V.R., V.T., rota e plano de saúde entram no cálculo: só gravam como vigência.
+    const inicio = document.getElementById('select-vigencia-colab').value || competenciaAtual();
+    const norm = (k, v) => (k === 'rotaId' ? (v == null || String(v).trim() === '' ? null : String(v).trim()) : k === 'valorPlanoSaude' ? numeroSeguro(v) : v !== false);
+    const formBeneficios = { recebeVA, recebeVT, rotaId, valorPlanoSaude };
+    const noInicio = colaboradorNoMes(anterior, inicio);
+    const alterados = {};
+    for (const k of CAMPOS_BENEFICIO) if (norm(k, formBeneficios[k]) !== norm(k, noInicio[k])) alterados[k] = k === 'rotaId' ? norm(k, formBeneficios[k]) : formBeneficios[k];
+    const payload = { ...payloadComum };
+    for (const k of CAMPOS_BENEFICIO) delete payload[k];
+    if (Object.keys(alterados).length) {
+      const valido = validarInicioVigenciaApp(inicio);
+      if (!valido.ok) { alert(valido.erro); return; }
+      if (!confirm(`Alterações de V.R./V.T./rota/plano valem a partir de ${formatCompetencia(inicio)}. Competências anteriores não mudam. Confirmar?`)) return;
+      Object.assign(payload, montarPatchVigencia(inicio, alterados, agoraISO()));
+    }
+    // merge: preserva as vigências já registradas
+    await setDoc(doc(db, 'colaboradores', editandoColaboradorId), payload, { merge: true });
     if (afastamentoMudou) {
       await registrarEventoDossie(editandoColaboradorId, 'Afastamento', descreverAfastamento(tipoAfastamento, dataAfastamento, previsaoRetorno, observacaoAfastamento));
     }
@@ -2065,13 +2423,50 @@ async function registrarRetornoColaborador(id) {
 }
 
 // ── Parâmetros ──────────────────────────────────────────────────
+// Valores que entram no cálculo (V.R., V.T. e a regra de férias) NUNCA são
+// sobrescritos: cada alteração vira uma vigência que começa numa competência
+// (atual ou futura) e só vale dali em diante. Os campos que não entram no
+// cálculo (alertas etc.) seguem gravados direto.
+let configTemBase = false; // o documento já tem valor-base de V.R./V.T.?
+
+const ROTULO_REGRA_FERIAS = {
+  'qualquer-sobreposicao': 'qualquer dia de férias zera V.R./V.T. do mês inteiro',
+  'mes-inteiro': 'só zera se as férias cobrirem o mês inteiro',
+};
+
+// Preenche o <select> de início de vigência: competência atual (padrão) e as próximas.
+function preencherSelectVigencia(selectId) {
+  const select = document.getElementById(selectId);
+  const anterior = select.value;
+  const opcoes = opcoesInicioVigencia(new Date(), 12, mesesComApuracaoGravada());
+  select.replaceChildren(...opcoes.map(m => new Option(m === competenciaAtual() ? `${formatCompetencia(m)} (competência atual)` : formatCompetencia(m), m)));
+  select.value = opcoes.includes(anterior) ? anterior : opcoes[0];
+}
+
+function renderVigenciasParametros() {
+  const ul = document.getElementById('lista-vigencias-parametros');
+  const itens = [`Valor-base (vale antes da primeira vigência): V.R. ${formatBRL(numeroSeguro(config.valorDiarioVA))} · V.T. ${formatBRL(numeroSeguro(config.valorDiarioVT))} · férias: ${ROTULO_REGRA_FERIAS[REGRA_FERIAS_PADRAO]}`];
+  for (const v of listarVigencias(config, ['valorDiarioVA', 'valorDiarioVT', 'regraFerias'])) {
+    const rotulo = { valorDiarioVA: 'V.R. diário', valorDiarioVT: 'V.T. diário', regraFerias: 'Regra de férias' }[v.chave];
+    const valor = v.chave === 'regraFerias' ? (ROTULO_REGRA_FERIAS[v.valor] || v.valor) : formatBRL(numeroSeguro(v.valor));
+    itens.push(`A partir de ${formatCompetencia(v.inicio)} — ${rotulo}: ${valor}`);
+  }
+  ul.replaceChildren(...itens.map(t => criarEl('li', t)));
+}
+
 function escutarConfig() {
   onSnapshot(doc(db, 'config', 'geral'), snap => {
     configCarregada = true;
     if (snap.exists()) {
-      config = { diasAlertaFerias: 360, asoPeriodicidadePadrao: 12, direitoFeriasPadrao: 30, diasUteisAlertaAniversario: 2, ...snap.data() };
-      document.getElementById('input-va').value = config.valorDiarioVA;
-      document.getElementById('input-vt').value = config.valorDiarioVT;
+      const dados = snap.data();
+      config = { diasAlertaFerias: 360, asoPeriodicidadePadrao: 12, direitoFeriasPadrao: 30, diasUteisAlertaAniversario: 2, ...dados };
+      configTemBase = typeof dados.valorDiarioVA === 'number' && typeof dados.valorDiarioVT === 'number';
+      const vigente = configNoMes(config, competenciaAtual()); // o que vale na competência atual
+      document.getElementById('input-va').value = vigente.valorDiarioVA;
+      document.getElementById('input-vt').value = vigente.valorDiarioVT;
+      document.getElementById('select-regra-ferias').value = vigente.regraFerias;
+      preencherSelectVigencia('select-vigencia-parametros');
+      renderVigenciasParametros();
       document.getElementById('input-dias-alerta-ferias').value = config.diasAlertaFerias;
       document.getElementById('input-aso-periodicidade-padrao').value = config.asoPeriodicidadePadrao;
       document.getElementById('input-direito-ferias-padrao').value = config.direitoFeriasPadrao;
@@ -2086,13 +2481,37 @@ function escutarConfig() {
 }
 
 async function salvarConfig() {
-  const valorDiarioVA = Number(document.getElementById('input-va').value || 0);
-  const valorDiarioVT = Number(document.getElementById('input-vt').value || 0);
-  const diasAlertaFerias = Number(document.getElementById('input-dias-alerta-ferias').value || 360);
-  const asoPeriodicidadePadrao = Number(document.getElementById('input-aso-periodicidade-padrao').value || 12);
-  const direitoFeriasPadrao = Number(document.getElementById('input-direito-ferias-padrao').value || 30);
-  const diasUteisAlertaAniversario = Number(document.getElementById('input-dias-alerta-aniversario').value || 2);
-  await setDoc(doc(db, 'config', 'geral'), { valorDiarioVA, valorDiarioVT, diasAlertaFerias, asoPeriodicidadePadrao, direitoFeriasPadrao, diasUteisAlertaAniversario });
+  const inicio = document.getElementById('select-vigencia-parametros').value || competenciaAtual();
+  const valido = validarInicioVigenciaApp(inicio);
+  if (!valido.ok) { alert(valido.erro); return; }
+  const novos = {
+    valorDiarioVA: Number(document.getElementById('input-va').value || 0),
+    valorDiarioVT: Number(document.getElementById('input-vt').value || 0),
+    regraFerias: document.getElementById('select-regra-ferias').value,
+  };
+  const payload = {
+    diasAlertaFerias: Number(document.getElementById('input-dias-alerta-ferias').value || 360),
+    asoPeriodicidadePadrao: Number(document.getElementById('input-aso-periodicidade-padrao').value || 12),
+    direitoFeriasPadrao: Number(document.getElementById('input-direito-ferias-padrao').value || 30),
+    diasUteisAlertaAniversario: Number(document.getElementById('input-dias-alerta-aniversario').value || 2),
+  };
+  const alterados = {};
+  if (!configTemBase) {
+    // primeira configuração: ainda não há passado a proteger, então grava o valor-base
+    payload.valorDiarioVA = novos.valorDiarioVA;
+    payload.valorDiarioVT = novos.valorDiarioVT;
+    if (novos.regraFerias !== REGRA_FERIAS_PADRAO) alterados.regraFerias = novos.regraFerias;
+  } else {
+    const noInicio = configNoMes(config, inicio);
+    for (const k of ['valorDiarioVA', 'valorDiarioVT', 'regraFerias']) if (novos[k] !== noInicio[k]) alterados[k] = novos[k];
+  }
+  if (Object.keys(alterados).length) {
+    const partes = Object.entries(alterados).map(([k, v]) => k === 'regraFerias' ? `férias: ${ROTULO_REGRA_FERIAS[v]}` : `${k === 'valorDiarioVA' ? 'V.R.' : 'V.T.'} diário ${formatBRL(v)}`);
+    if (!confirm(`Aplicar a partir de ${formatCompetencia(inicio)}: ${partes.join('; ')}.\n\nAs competências anteriores a ${formatCompetencia(inicio)} NÃO mudam.`)) return;
+    Object.assign(payload, montarPatchVigencia(inicio, alterados, agoraISO()));
+  }
+  // merge: preserva as vigências já registradas (nunca substitui o documento inteiro)
+  await setDoc(doc(db, 'config', 'geral'), payload, { merge: true });
   const tag = document.getElementById('config-saved');
   tag.style.display = 'inline';
   setTimeout(() => tag.style.display = 'none', 2000);
@@ -2112,34 +2531,48 @@ function escutarRotas() {
   });
 }
 
+// Quantos colaboradores usam (ou já usaram, em alguma vigência) a rota.
+function colaboradoresQueUsamRota(rotaId) {
+  const usa = c => [c.rotaId, ...Object.values(c.vigencias || {}).map(v => v && v.rotaId)]
+    .some(x => x != null && String(x).trim() === rotaId);
+  return Array.from(colaboradoresMap.values()).filter(usa).length;
+}
+
 function renderRotasTable() {
   const tbody = document.getElementById('rotas-tbody');
   const linhas = Array.from(rotasMap.entries()).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
   if (linhas.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" class="empty-msg">Nenhuma rota cadastrada ainda.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="empty-msg">Nenhuma rota cadastrada ainda.</td></tr>';
     return;
   }
-  tbody.innerHTML = linhas.map(([id, r]) => `
+  const atual = competenciaAtual();
+  tbody.innerHTML = linhas.map(([id, r]) => {
+    const vigencias = listarVigencias(r, ['valorAdicional'])
+      .map(v => `a partir de ${formatCompetencia(v.inicio)}: ${formatBRL(parseValorMonetario(v.valor))}`).join('<br>') || '—';
+    return `
     <tr>
-      <td>${r.nome}</td>
-      <td>${formatBRL(r.valorAdicional)}</td>
+      <td>${htmlSeguro(r.nome)}</td>
+      <td>${formatBRL(parseValorMonetario(rotaNoMes(r, atual).valorAdicional))}</td>
+      <td class="sub-info" style="margin:0">${vigencias}</td>
       <td style="text-align:right;white-space:nowrap">
         <button class="btn-link" style="color:var(--blue)" data-edit-rota="${id}">Editar</button>
         <button class="btn-link" data-del-rota="${id}">Excluir</button>
       </td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
   tbody.querySelectorAll('[data-edit-rota]').forEach(btn => {
     btn.addEventListener('click', () => iniciarEdicaoRota(btn.dataset.editRota));
   });
   tbody.querySelectorAll('[data-del-rota]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.delRota;
-      const emUso = Array.from(colaboradoresMap.values()).filter(c => String(c.rotaId ?? '').trim() === id).length;
-      const aviso = emUso > 0
-        ? ` ${emUso} colaborador(es) usam esta rota e passarão a ter o V.T. calculado SEM o adicional até escolherem outra rota (aparecem na Conferência do Lançamento mensal).`
-        : '';
-      if (!confirm(`Excluir a rota "${rotasMap.get(id)?.nome}"? Colaboradores que usam essa rota voltam a usar o V.T. normal.${aviso}`)) return;
+      const emUso = colaboradoresQueUsamRota(id);
+      if (emUso > 0) {
+        // excluir apagaria o valor da rota nas competências em que ela já foi usada
+        alert(`A rota "${rotasMap.get(id)?.nome}" está (ou já esteve) no cadastro de ${emUso} colaborador(es) e não pode ser excluída: isso alteraria competências anteriores. Para encerrá-la, mude esses colaboradores para "V.T. normal" a partir da competência desejada; a rota permanece cadastrada.`);
+        return;
+      }
+      if (!confirm(`Excluir a rota "${rotasMap.get(id)?.nome}"? Nenhum colaborador a usa.`)) return;
       await deleteDoc(doc(db, 'rotas', id));
       if (editandoRotaId === id) cancelarEdicaoRota();
     });
@@ -2148,8 +2581,9 @@ function renderRotasTable() {
 
 function renderRotasSelects() {
   const linhas = Array.from(rotasMap.entries()).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
+  const atual = competenciaAtual();
   const options = '<option value="">V.T. normal</option>' +
-    linhas.map(([id, r]) => `<option value="${id}">${r.nome} (+${formatBRL(r.valorAdicional)}/dia)</option>`).join('');
+    linhas.map(([id, r]) => `<option value="${id}">${htmlSeguro(r.nome)} (+${formatBRL(parseValorMonetario(rotaNoMes(r, atual).valorAdicional))}/dia)</option>`).join('');
   for (const selectId of ['input-rota', 'select-bulk-rota']) {
     const select = document.getElementById(selectId);
     const valorAtual = select.value;
@@ -2169,7 +2603,9 @@ function iniciarEdicaoRota(id) {
   if (!r) return;
   editandoRotaId = id;
   document.getElementById('input-rota-nome').value = r.nome;
-  document.getElementById('input-rota-valor').value = r.valorAdicional;
+  document.getElementById('input-rota-valor').value = rotaNoMes(r, competenciaAtual()).valorAdicional; // o que vale hoje
+  preencherSelectVigencia('select-vigencia-rota');
+  document.getElementById('campo-vigencia-rota').style.display = '';
   document.getElementById('btn-add-rota').textContent = 'Salvar alterações';
   document.getElementById('btn-cancelar-rota').style.display = 'inline-block';
 }
@@ -2178,6 +2614,7 @@ function cancelarEdicaoRota() {
   editandoRotaId = null;
   document.getElementById('input-rota-nome').value = '';
   document.getElementById('input-rota-valor').value = '';
+  document.getElementById('campo-vigencia-rota').style.display = 'none';
   document.getElementById('btn-add-rota').textContent = 'Adicionar rota';
   document.getElementById('btn-cancelar-rota').style.display = 'none';
 }
@@ -2187,7 +2624,18 @@ async function criarRota() {
   const valorAdicional = Number(document.getElementById('input-rota-valor').value || 0);
   if (!nome || !valorAdicional) { alert('Nome da rota e valor adicional são obrigatórios.'); return; }
   if (editandoRotaId) {
-    await updateDoc(doc(db, 'rotas', editandoRotaId), { nome, valorAdicional });
+    const r = rotasMap.get(editandoRotaId);
+    const inicio = document.getElementById('select-vigencia-rota').value || competenciaAtual();
+    const valido = validarInicioVigenciaApp(inicio);
+    if (!valido.ok) { alert(valido.erro); return; }
+    const payload = { nome };
+    const valorNoInicio = parseValorMonetario(rotaNoMes(r, inicio).valorAdicional);
+    if (valorAdicional !== valorNoInicio) {
+      if (!confirm(`Novo adicional ${formatBRL(valorAdicional)}/dia a partir de ${formatCompetencia(inicio)}.\nAs competências anteriores continuam com ${formatBRL(valorNoInicio)}. Confirmar?`)) return;
+      Object.assign(payload, montarPatchVigencia(inicio, { valorAdicional }, agoraISO()));
+    }
+    // merge: preserva as vigências já registradas; o valor-base não é tocado
+    await setDoc(doc(db, 'rotas', editandoRotaId), payload, { merge: true });
     cancelarEdicaoRota();
     return;
   }
@@ -2389,9 +2837,12 @@ function novoLancamentoBase(mesReferencia, colaboradorId) {
   return base;
 }
 
+const MSG_MES_GRAVADO = 'Esta competência tem apuração gravada: não é possível adicionar colaboradores. Use "Revisar competência" para ajustar valores de uma linha.';
+
 async function adicionarColaboradorAoMes() {
   const id = document.getElementById('select-add-colaborador').value;
   if (!id) return;
+  if (linhasGravadasDoMes().length) { alert(MSG_MES_GRAVADO); return; }
   const docId = `${mesAtual}_${id}`;
   await setDoc(doc(db, 'lancamentos', docId), novoLancamentoBase(mesAtual, id));
 }
@@ -2400,6 +2851,7 @@ async function adicionarTodosColaboradoresAoMes() {
   const idsNoMes = new Set(lancamentosDoMes.keys());
   const faltando = Array.from(colaboradoresMap.entries()).filter(([id, c]) => obterStatusColaborador(c) === 'ATIVO' && !idsNoMes.has(id));
   if (faltando.length === 0) return;
+  if (linhasGravadasDoMes().length) { alert(MSG_MES_GRAVADO); return; }
   if (!confirm(`Adicionar os ${faltando.length} colaboradores ativos que ainda não estão em ${formatMes(mesAtual)}?`)) return;
 
   const batch = writeBatch(db);
@@ -2420,24 +2872,15 @@ function htmlSeguro(v) {
   return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-// Períodos de férias que tocam o mês (texto para explicar o V.R./V.T. zerado).
-function descreverFeriasNoMes(colaboradorId, mesReferencia) {
-  const [ano, mes] = mesReferencia.split('-').map(Number);
-  const inicioMes = new Date(ano, mes - 1, 1);
-  const fimMes = new Date(ano, mes, 0);
-  return (todasFeriasMap.get(colaboradorId) || [])
-    .filter(p => p.gozadaInicio && p.gozadaFim
-      && new Date(p.gozadaInicio + 'T00:00:00') <= fimMes && new Date(p.gozadaFim + 'T00:00:00') >= inicioMes)
-    .map(p => `${formatarDataBR(p.gozadaInicio)} a ${formatarDataBR(p.gozadaFim)}`)
-    .join('; ');
-}
+const AVISOS_DE_ERRO = new Set(['rota-inexistente', 'rota-valor-invalido', 'dias-uteis', 'campos-ausentes', 'param-va', 'param-vt', 'legado-faltas']);
 
-const AVISOS_DE_ERRO = new Set(['rota-inexistente', 'rota-valor-invalido', 'dias-uteis', 'campos-ausentes', 'param-va', 'param-vt']);
-
-function textoAviso(aviso, l) {
-  if (aviso.codigo !== 'ferias') return aviso.texto;
-  const periodos = descreverFeriasNoMes(l.colaboradorId, l.mesReferencia);
-  return periodos ? `${aviso.texto} (${periodos})` : aviso.texto;
+// Texto do aviso; para férias acrescenta os períodos que tocam o mês.
+function textoAviso(aviso, calc) {
+  if ((aviso.codigo === 'ferias' || aviso.codigo === 'ferias-parciais') && calc && calc.ferias && calc.ferias.periodos.length) {
+    const periodos = calc.ferias.periodos.map(p => `${formatarDataBR(p.inicio)} a ${formatarDataBR(p.fim)}`).join('; ');
+    return `${aviso.texto} (${periodos})`;
+  }
+  return aviso.texto;
 }
 
 // Mantém o foco (e a posição do cursor) no campo que estava sendo editado, já
@@ -2457,9 +2900,179 @@ function restaurarFocoLancamento(tbody, foco) {
   if (el) el.focus();
 }
 
+// ── Competência: aberta, gravada e em revisão ───────────────────
+// Competência com apuração gravada é protegida: os campos ficam travados e os
+// valores vêm do registro. A única porta para alterá-la é a ação explícita
+// "Revisar competência", que pede o motivo e registra o que mudou (`revisoes`).
+let revisaoAtiva = null; // { mes, motivo }
+
+const formatCompetencia = m => `${m.slice(5)}/${m.slice(0, 4)}`;
+const agoraISO = () => new Date().toISOString();
+const chaveRevisao = () => 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const mesEmRevisao = mes => !!revisaoAtiva && revisaoAtiva.mes === mes;
+const dadosCarregados = () => rotasCarregadas && configCarregada && feriasCarregadas;
+
+// Texto curto da origem de uma apuração gravada (tela) e classe do selo.
+function seloOrigem(origem) {
+  const mapa = { fechamento: ['apuração gravada', 'gravada'], reconstruida: ['reconstruída', 'reconstruida'], revisada: ['gravada e revisada', 'revisada'] };
+  const [texto, classe] = mapa[origem] || ['apuração gravada', 'gravada'];
+  return `<span class="badge-origem ${classe}" title="${htmlSeguro(ROTULO_ORIGEM[origem] || '')}">${texto}</span>`;
+}
+
+function linhasDoMes() {
+  return Array.from(lancamentosDoMes.values())
+    .map(l => ({ l, c: colaboradoresMap.get(l.colaboradorId) }))
+    .filter(x => x.c || apuracaoValida(x.l.apuracao))
+    .map(x => ({ ...x, cx: colaboradorParaExibicao(x.l, x.c) }))
+    .sort((a, b) => String(a.cx.nome).localeCompare(String(b.cx.nome)));
+}
+const linhasGravadasDoMes = () => Array.from(lancamentosDoMes.values()).filter(l => apuracaoValida(l.apuracao));
+
+// Apuração nova de uma linha numa revisão: valores recalculados com as vigências da
+// competência; a identidade do registro original (nome/salário) é mantida.
+function apuracaoRevisada(l, c, anterior) {
+  const calc = calcularLinhaColaborador(l, c, config, rotasMap);
+  const nova = montarApuracao(l, c, calc, 'revisada', agoraISO());
+  if (anterior && anterior.nome != null) nova.nome = anterior.nome;
+  if (anterior && anterior.salarioBase != null) nova.salarioBase = anterior.salarioBase;
+  return nova;
+}
+
+// Grava UM campo do lançamento. Competência gravada só aceita a gravação dentro de
+// uma revisão explícita (com motivo), e então regrava a apuração e registra o log.
+async function gravarCampoLancamento(l, campo, valor) {
+  const ref = doc(db, 'lancamentos', l.id);
+  const base = { mesReferencia: l.mesReferencia, colaboradorId: l.colaboradorId, [campo]: valor };
+  if (!apuracaoValida(l.apuracao)) { await setDoc(ref, base, { merge: true }); return; }
+  if (!mesEmRevisao(l.mesReferencia)) throw new Error('Competência com apuração gravada: use "Revisar competência" para alterar.');
+  const c = colaboradoresMap.get(l.colaboradorId);
+  if (!c) throw new Error('Colaborador removido: esta linha não pode ser recalculada.');
+  const nova = apuracaoRevisada({ ...l, [campo]: valor }, c, l.apuracao);
+  const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo, de: l[campo], para: valor, antes: l.apuracao, depois: nova, agoraISO: agoraISO() });
+  await setDoc(ref, { ...base, apuracao: nova, revisoes: { [chaveRevisao()]: registro } }, { merge: true });
+}
+
+async function gravarOperacoesApuracao(operacoes) {
+  // em lotes; repetir é seguro: o plano só inclui o que ainda não tem apuração
+  for (let i = 0; i < operacoes.length; i += 400) {
+    const batch = writeBatch(db);
+    operacoes.slice(i, i + 400).forEach(op => batch.set(doc(db, 'lancamentos', op.id), { apuracao: op.apuracao }, { merge: true }));
+    await batch.commit();
+  }
+}
+
+// Fecha/grava a apuração da competência exibida. Competência atual = 'fechamento';
+// competência já passada = 'reconstruida' (recalculada agora, não é o registro original).
+async function gravarApuracaoDoMes() {
+  const mes = mesAtual;
+  if (mes > competenciaAtual()) { alert('Competência futura: ainda não pode ser fechada.'); return; }
+  if (!dadosCarregados()) { alert('Aguarde o carregamento de parâmetros, rotas e férias e tente de novo.'); return; }
+  const origem = mes < competenciaAtual() ? 'reconstruida' : 'fechamento';
+  const plano = planejarGravacaoApuracao({ lancamentos: Array.from(lancamentosDoMes.values()), colaboradores: colaboradoresMap, config, rotasMap, origem, agoraISO: agoraISO(), mes });
+  if (!plano.operacoes.length) { alert('Nada a gravar nesta competência.'); return; }
+  const aviso = origem === 'reconstruida'
+    ? '\n\nATENÇÃO: esta competência é anterior à atual e não tem registro original. A gravação será marcada como "reconstruída" (recalculada com os valores vigentes naquela competência) e NÃO é o registro do que foi pago na época.'
+    : '';
+  const faltam = plano.naoReconstruiveis.length ? `\n${plano.naoReconstruiveis.length} linha(s) de colaborador removido não podem ser gravadas.` : '';
+  const provisorios = Array.from(lancamentosDoMes.values()).filter(legadoFaltasPendente).length;
+  const provisorio = provisorios
+    ? `\n\nATENÇÃO: ${provisorios} lançamento(s) ainda têm "Faltas/Atest." antigo SEM revisão; os totais gravados serão provisórios e só poderão ser corrigidos por uma revisão da competência. Considere revisar antes de fechar.`
+    : '';
+  if (!confirm(`Gravar a apuração de ${formatMes(mes)} (${plano.operacoes.length} linha(s))? Depois disso os campos ficam travados e os valores deixam de ser recalculados; só uma revisão explícita altera.${aviso}${faltam}${provisorio}`)) return;
+  try { await gravarOperacoesApuracao(plano.operacoes); }
+  catch (erro) { console.error('Erro ao gravar apuração:', erro); alert('Não foi possível gravar tudo. Tente de novo: o que já foi gravado é ignorado.'); }
+}
+
+function iniciarRevisao() {
+  const motivo = (prompt(`Revisão de ${formatMes(mesAtual)}: informe o motivo. Tudo o que for alterado ficará registrado.`) || '').trim();
+  if (!motivo) { alert('Informe o motivo da revisão para continuar.'); return; }
+  revisaoAtiva = { mes: mesAtual, motivo };
+  renderLancamentoTable();
+}
+function encerrarRevisao() { revisaoAtiva = null; renderLancamentoTable(); }
+
+// Recalcula as linhas gravadas com as vigências/regras da competência e registra as diferenças.
+async function recalcularCompetenciaRevisao() {
+  if (!mesEmRevisao(mesAtual)) return;
+  if (!dadosCarregados()) { alert('Aguarde o carregamento de parâmetros, rotas e férias.'); return; }
+  const mudancas = [];
+  for (const l of linhasGravadasDoMes()) {
+    const c = colaboradoresMap.get(l.colaboradorId);
+    if (!c) continue;
+    const nova = apuracaoRevisada(l, c, l.apuracao);
+    const dif = diferencaApuracao(l.apuracao, nova);
+    if (dif.length) mudancas.push({ l, nova });
+  }
+  if (!mudancas.length) { alert('Recalculando com as vigências desta competência, nenhum valor muda.'); return; }
+  if (!confirm(`${mudancas.length} linha(s) mudariam de valor. Gravar a revisão com o motivo "${revisaoAtiva.motivo}"?`)) return;
+  const batch = writeBatch(db);
+  for (const { l, nova } of mudancas) {
+    const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo: 'recalculo', antes: l.apuracao, depois: nova, agoraISO: agoraISO() });
+    batch.set(doc(db, 'lancamentos', l.id), { apuracao: nova, revisoes: { [chaveRevisao()]: registro } }, { merge: true });
+  }
+  await batch.commit();
+}
+
+// Revisão do "Faltas/Atest." antigo: o operador classifica nos campos corretos e
+// DECIDE se o desconto validado continua. Nada é marcado automaticamente.
+async function gravarRevisaoLegado(l, classificacao, revisao) {
+  const ref = doc(db, 'lancamentos', l.id);
+  const base = { mesReferencia: l.mesReferencia, colaboradorId: l.colaboradorId, ...classificacao, faltasAtestadoRevisao: revisao };
+  if (!apuracaoValida(l.apuracao)) { await setDoc(ref, base, { merge: true }); return; }
+  if (!mesEmRevisao(l.mesReferencia)) throw new Error('Competência com apuração gravada: use "Revisar competência".');
+  const c = colaboradoresMap.get(l.colaboradorId);
+  if (!c) throw new Error('Colaborador removido: esta linha não pode ser recalculada.');
+  const nova = apuracaoRevisada({ ...l, ...classificacao, faltasAtestadoRevisao: revisao }, c, l.apuracao);
+  const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo: 'faltasAtestadoRevisao', de: l.faltasAtestado, para: revisao.decisao, antes: l.apuracao, depois: nova, agoraISO: agoraISO() });
+  await setDoc(ref, { ...base, apuracao: nova, revisoes: { [chaveRevisao()]: registro } }, { merge: true });
+}
+
+// ── Faixa da competência ────────────────────────────────────────
+function renderFaixaCompetencia(linhas) {
+  const faixa = document.getElementById('faixa-competencia');
+  const texto = document.getElementById('faixa-competencia-texto');
+  const botoes = document.getElementById('faixa-competencia-botoes');
+  if (linhas.length === 0) { faixa.style.display = 'none'; return; }
+  const hoje = competenciaAtual();
+  const gravadas = linhas.filter(({ l }) => apuracaoValida(l.apuracao));
+  const abertas = linhas.length - gravadas.length;
+  const provisorias = linhas.filter(({ l }) => legadoFaltasPendente(l));
+  const partes = [];
+  let classe = 'faixa-info';
+
+  if (gravadas.length) {
+    const origens = [...new Set(gravadas.map(({ l }) => l.apuracao.origem || 'fechamento'))];
+    partes.push(`${formatMes(mesAtual)}: ${gravadas.length} de ${linhas.length} linha(s) com apuração gravada (${origens.map(o => ROTULO_ORIGEM[o] || o).join('; ')}). Os valores são protegidos: mudar parâmetros, rotas ou cadastro não os altera, e a tela, o Histórico, o Dashboard e o .xlsx leem o mesmo registro.`);
+    classe = origens.includes('reconstruida') ? 'faixa-alerta' : 'faixa-gravada';
+  }
+  if (abertas) {
+    if (mesAtual > hoje) partes.push(`Competência futura: ${abertas} linha(s) calculadas com os parâmetros que já estiverem programados para ${formatCompetencia(mesAtual)}.`);
+    else if (mesAtual === hoje) partes.push(`Competência atual (aberta): ${abertas} linha(s) calculadas ao vivo com os valores vigentes em ${formatCompetencia(mesAtual)}.`);
+    else { partes.push(`Competência anterior SEM apuração gravada em ${abertas} linha(s): calculadas com os valores vigentes naquela competência (não com os de hoje). Grave a apuração para protegê-la.`); classe = 'faixa-alerta'; }
+  }
+  if (provisorias.length) {
+    const dias = provisorias.reduce((s, { l }) => s + numeroSeguro(l.faltasAtestado), 0);
+    partes.push(`TOTAIS PROVISÓRIOS: ${provisorias.length} lançamento(s) ainda trazem "Faltas/Atest." antigo sem revisão (${dias} dia(s) descontados de V.R./V.T. pela regra validada). Os totais dependem dessa revisão — veja a Conferência abaixo.`);
+    classe = 'faixa-alerta';
+  }
+  if (mesEmRevisao(mesAtual)) { partes.push(`MODO REVISÃO — motivo: "${revisaoAtiva.motivo}". Os campos desta competência estão liberados e cada alteração fica registrada.`); classe = 'faixa-revisao'; }
+
+  texto.replaceChildren(...partes.map(p => criarEl('p', p)));
+  botoes.replaceChildren();
+  const botao = (rotulo, fn, cls = 'btn btn-dark') => { const b = criarEl('button', rotulo, cls); b.addEventListener('click', fn); botoes.appendChild(b); return b; };
+  if (abertas && mesAtual <= hoje) botao(mesAtual < hoje ? 'Gravar apuração desta competência' : 'Fechar competência (gravar apuração)', gravarApuracaoDoMes);
+  if (gravadas.length && !mesEmRevisao(mesAtual)) botao('Revisar competência…', iniciarRevisao, 'btn btn-ghost');
+  if (mesEmRevisao(mesAtual)) {
+    botao('Recalcular esta competência (revisão)', recalcularCompetenciaRevisao);
+    botao('Encerrar revisão', encerrarRevisao, 'btn btn-ghost');
+  }
+  faixa.className = `card ${classe}`;
+  faixa.style.display = botoes.children.length || partes.length ? '' : 'none';
+}
+
 // ── Conferência do mês ──────────────────────────────────────────
-// Roll-up do que precisa de atenção humana na competência aberta. Só LÊ o
-// cálculo; as ações gravam um campo por vez (vincular rota, marcar revisado).
+// Roll-up do que precisa de atenção humana na competência aberta. As ações gravam
+// um campo por vez; alterações de cadastro entram como vigência (nunca no passado).
 let conferenciaTinhaItens = false;
 
 function criarEl(tag, texto, classe) {
@@ -2479,67 +3092,107 @@ function secaoConferencia(titulo, nota, itens) {
   return caixa;
 }
 
+function itemRevisaoLegado(l, nome) {
+  const n = numeroSeguro(l.faltasAtestado);
+  const li = criarEl('li');
+  li.style.display = 'block';
+  li.appendChild(criarEl('div', `${nome} — "Faltas/Atest." antigo: ${n}. Hoje desconta ${n} dia(s) de V.R./V.T. (regra validada) e o total desta linha é provisório até a revisão.`));
+  const travada = apuracaoValida(l.apuracao) && !mesEmRevisao(l.mesReferencia);
+  const linha = criarEl('div');
+  linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px';
+  const entradas = {};
+  for (const [campo, rotulo] of camposAssiduidade) {
+    const rot = criarEl('label', `${rotulo}: `, 'opcao');
+    const inp = criarEl('input', null, 'num-input');
+    inp.type = 'number'; inp.min = '0'; inp.step = '1'; inp.value = valorAssiduidade(l[campo]) ?? 0; inp.disabled = travada;
+    rot.appendChild(inp); linha.appendChild(rot); entradas[campo] = inp;
+  }
+  const nomeGrupo = `dec-${l.id}`;
+  const opcoes = {};
+  for (const [valor, rotulo] of [['manter', `Manter o desconto de ${n} dia(s) (eram dias de ausência)`], ['remover', 'Remover o desconto (lançado por engano, ex.: era atestado)']]) {
+    const rot = criarEl('label', null, 'opcao');
+    const r = criarEl('input'); r.type = 'radio'; r.name = nomeGrupo; r.value = valor; r.disabled = travada;
+    rot.append(r, document.createTextNode(` ${rotulo}`)); linha.appendChild(rot); opcoes[valor] = r;
+  }
+  const obs = criarEl('input'); obs.type = 'text'; obs.placeholder = 'Observação (opcional)'; obs.disabled = travada; obs.style.cssText = 'padding:4px 6px;border:1.5px solid var(--g200);border-radius:6px;font-size:12px;width:200px';
+  const salvar = criarEl('button', 'Salvar revisão', 'btn btn-dark'); salvar.disabled = travada;
+  salvar.addEventListener('click', async () => {
+    const decisao = opcoes.manter.checked ? 'manter' : opcoes.remover.checked ? 'remover' : null;
+    if (!decisao) { alert('Escolha se o desconto continua ou é removido. Nada é decidido automaticamente.'); return; }
+    const classificacao = {};
+    for (const [campo] of camposAssiduidade) {
+      const v = entradas[campo].valueAsNumber;
+      if (!Number.isSafeInteger(v) || v < 0) { alert('Informe números inteiros maiores ou iguais a zero nos três campos.'); return; }
+      classificacao[campo] = v;
+    }
+    const revisao = { em: agoraISO(), decisao, valorOriginal: n, classificacao: { ...classificacao } };
+    if (obs.value.trim()) revisao.observacao = obs.value.trim();
+    salvar.disabled = true;
+    try { await gravarRevisaoLegado(l, classificacao, revisao); }
+    catch (erro) { console.error('Erro ao salvar revisão:', erro); salvar.disabled = false; alert(erro.message || 'Não foi possível salvar a revisão.'); }
+  });
+  linha.append(obs, salvar);
+  li.appendChild(linha);
+  if (travada) li.appendChild(criarEl('div', 'Competência com apuração gravada: use "Revisar competência" para classificar.', 'nota'));
+  return li;
+}
+
 function renderConferenciaMes(linhas, calculos = new Map()) {
   const painel = document.getElementById('painel-conferencia');
   const resumo = document.getElementById('conferencia-resumo');
   const conteudo = document.getElementById('conferencia-conteudo');
 
   const itensLegado = [], itensRota = [], itensDados = [], itensZerados = [];
+  const podeCorrigirCadastro = validarInicioVigenciaApp(mesAtual).ok;
 
-  for (const { l, c } of linhas) {
+  for (const { l, c, cx } of linhas) {
     const calc = calculos.get(l.colaboradorId);
     if (!calc) continue;
+    const nome = cx.nome;
     const codigos = new Set(calc.avisos.map(a => a.codigo));
 
-    if (legadoFaltasPendente(l)) {
-      const li = criarEl('li');
-      li.appendChild(criarEl('span', `${c.nome} — Faltas/Atest. antigo: ${numeroSeguro(l.faltasAtestado)} · hoje: ${numeroSeguro(valorAssiduidade(l.faltasJustificadas))} dia(s) justificado(s), ${numeroSeguro(valorAssiduidade(l.faltasInjustificadas))} injustificado(s), ${numeroSeguro(valorAssiduidade(l.quantidadeAtestados))} atestado(s)`));
-      const btn = criarEl('button', 'Marcar como revisado', 'btn btn-dark');
-      btn.addEventListener('click', async () => {
-        btn.disabled = true;
-        try { await updateDoc(doc(db, 'lancamentos', l.id), { faltasAtestadoRevisadoEm: new Date().toISOString() }); }
-        catch (erro) { console.error('Erro ao marcar revisão:', erro); btn.disabled = false; alert('Não foi possível marcar como revisado. Tente novamente.'); }
-      });
-      li.appendChild(btn);
-      itensLegado.push(li);
-    }
+    if (legadoFaltasPendente(l)) itensLegado.push(itemRevisaoLegado(l, nome));
 
-    if (calc.rota.status === 'rota-inexistente') {
+    if (!apuracaoValida(l.apuracao) && c && calc.rota.status === 'rota-inexistente') {
       const li = criarEl('li');
-      li.appendChild(criarEl('span', `${c.nome} — a rota vinculada (id ${calc.rota.rotaId}) não existe mais; V.T. calculado sem adicional.`));
-      const sel = document.createElement('select');
-      sel.appendChild(new Option('Escolha a rota correta…', ''));
-      Array.from(rotasMap.entries()).sort((a, b) => String(a[1].nome).localeCompare(String(b[1].nome)))
-        .forEach(([id, r]) => sel.appendChild(new Option(`${r.nome} (+${formatBRL(parseValorMonetario(r.valorAdicional))}/dia)`, id)));
-      const vincular = criarEl('button', 'Vincular', 'btn btn-dark');
-      vincular.addEventListener('click', async () => {
-        if (!sel.value) { alert('Escolha a rota que este colaborador usa.'); return; }
-        vincular.disabled = true;
-        try { await updateDoc(doc(db, 'colaboradores', l.colaboradorId), { rotaId: sel.value }); }
-        catch (erro) { console.error('Erro ao vincular rota:', erro); vincular.disabled = false; alert('Não foi possível vincular a rota. Tente novamente.'); }
-      });
-      const semRota = criarEl('button', 'Usar V.T. normal', 'btn btn-ghost');
-      semRota.addEventListener('click', async () => {
-        if (!confirm(`Confirmar que ${c.nome} usa o V.T. normal (sem rota intermunicipal)?`)) return;
-        await updateDoc(doc(db, 'colaboradores', l.colaboradorId), { rotaId: null });
-      });
-      li.append(sel, vincular, semRota);
+      li.appendChild(criarEl('span', `${nome} — a rota vinculada (id ${calc.rota.rotaId}) não existe; V.T. calculado sem adicional.`));
+      if (podeCorrigirCadastro) {
+        const sel = document.createElement('select');
+        sel.appendChild(new Option('Escolha a rota correta…', ''));
+        Array.from(rotasMap.entries()).sort((a, b) => String(a[1].nome).localeCompare(String(b[1].nome)))
+          .forEach(([id, r]) => sel.appendChild(new Option(`${r.nome} (+${formatBRL(parseValorMonetario(rotaNoMes(r, mesAtual).valorAdicional))}/dia)`, id)));
+        const vincular = criarEl('button', `Vincular a partir de ${formatCompetencia(mesAtual)}`, 'btn btn-dark');
+        vincular.addEventListener('click', async () => {
+          if (!sel.value) { alert('Escolha a rota que este colaborador usa.'); return; }
+          vincular.disabled = true;
+          try { await registrarVigenciaColaboradores([l.colaboradorId], { rotaId: sel.value }, mesAtual); }
+          catch (erro) { console.error('Erro ao vincular rota:', erro); vincular.disabled = false; alert('Não foi possível vincular a rota. Tente novamente.'); }
+        });
+        const semRota = criarEl('button', 'Usar V.T. normal', 'btn btn-ghost');
+        semRota.addEventListener('click', async () => {
+          if (!confirm(`Confirmar que ${nome} usa o V.T. normal (sem rota intermunicipal) a partir de ${formatCompetencia(mesAtual)}?`)) return;
+          await registrarVigenciaColaboradores([l.colaboradorId], { rotaId: null }, mesAtual);
+        });
+        li.append(sel, vincular, semRota);
+      } else {
+        li.appendChild(criarEl('span', ' Competência anterior: a correção do vínculo vale a partir da competência atual; para corrigir este mês use "Revisar competência".', 'nota'));
+      }
       itensRota.push(li);
     } else if (calc.rota.status === 'valor-invalido') {
-      itensRota.push(criarEl('li', `${c.nome} — a rota "${calc.rota.rota.nome}" tem valor adicional inválido; corrija em Parâmetros › Transporte Intermunicipal.`));
+      itensRota.push(criarEl('li', `${nome} — a rota "${calc.rota.rota.nome}" tem valor adicional inválido; corrija em Parâmetros › Transporte Intermunicipal.`));
     }
 
     if (codigos.has('dias-uteis') || codigos.has('campos-ausentes')) {
       calc.avisos.filter(a => a.codigo === 'dias-uteis' || a.codigo === 'campos-ausentes')
-        .forEach(a => itensDados.push(criarEl('li', `${c.nome} — ${a.texto}`)));
+        .forEach(a => itensDados.push(criarEl('li', `${nome} — ${a.texto}`)));
     }
 
     if (calc.valorVA === 0 || calc.valorVT === 0) {
       const motivos = calc.avisos
         .filter(a => ['ferias', 'nao-recebe-va', 'nao-recebe-vt', 'dias-uteis', 'param-va', 'param-vt'].includes(a.codigo))
-        .map(a => textoAviso(a, l));
+        .map(a => textoAviso(a, calc));
       itensZerados.push(criarEl('li',
-        `${c.nome} — V.R. ${formatBRL(calc.valorVA)} · V.T. ${formatBRL(calc.valorVT)} · ${motivos.length ? motivos.join('; ') : 'sem motivo identificado: confira o cadastro'}`));
+        `${nome} — V.R. ${formatBRL(calc.valorVA)} · V.T. ${formatBRL(calc.valorVT)} · ${motivos.length ? motivos.join('; ') : 'sem motivo identificado: confira o cadastro'}`));
     }
   }
 
@@ -2555,12 +3208,12 @@ function renderConferenciaMes(linhas, calculos = new Map()) {
     (itensZerados.length ? ` · ${itensZerados.length} com V.R./V.T. zerado (com motivo)` : '');
   const partes = [];
   if (itensLegado.length) partes.push(secaoConferencia('Faltas/Atest. antigo a revisar',
-    'Valores digitados na antiga coluna "Faltas/Atest.". Eles não descontam mais V.R./V.T. e não viram "Atestados (qtd.)" automaticamente (dias de falta e quantidade de atestados são coisas diferentes). Lance os dias e a quantidade nos campos próprios da linha e depois marque como revisado; o valor original continua gravado.', itensLegado));
+    'Valores digitados na antiga coluna "Faltas/Atest.". Pela regra validada eles continuam descontando V.R./V.T. e não viram "Atestados (qtd.)" nem dias de falta sozinhos (são grandezas diferentes). Classifique nos campos corretos e escolha se o desconto continua ou é removido; a escolha fica registrada e o valor original continua gravado.', itensLegado));
   if (itensRota.length) partes.push(secaoConferencia('Rota intermunicipal com problema',
-    'O V.T. destes colaboradores está sendo calculado sem o adicional da rota.', itensRota));
+    'O V.T. destes colaboradores está sendo calculado sem o adicional da rota. A correção vale a partir da competência indicada e não altera competências anteriores.', itensRota));
   if (itensDados.length) partes.push(secaoConferencia('Dados do lançamento', null, itensDados));
   if (itensZerados.length) partes.push(secaoConferencia('V.R./V.T. zerados e o motivo',
-    'Sem ação se o motivo for esperado. Férias no mês zeram V.R. e V.T. do mês inteiro (regra da aba Férias).', itensZerados));
+    'Sem ação se o motivo for esperado. A regra de férias vigente está em Parâmetros.', itensZerados));
   conteudo.replaceChildren(...partes);
   painel.style.display = '';
   if (!conferenciaTinhaItens && aRevisar > 0) painel.open = true;
@@ -2570,57 +3223,61 @@ function renderConferenciaMes(linhas, calculos = new Map()) {
 function renderLancamentoTable() {
   const tbody = document.getElementById('lancamento-tbody');
   const foco = capturarFocoLancamento(tbody);
-  const linhas = Array.from(lancamentosDoMes.values())
-    .map(l => ({ l, c: colaboradoresMap.get(l.colaboradorId) }))
-    .filter(x => x.c)
-    .sort((a, b) => a.c.nome.localeCompare(b.c.nome));
+  const linhas = linhasDoMes();
 
   if (linhas.length === 0) {
     tbody.innerHTML = '<tr><td colspan="17" class="empty-msg">Nenhum colaborador lançado neste mês ainda.</td></tr>';
     document.getElementById('total-flash').textContent = formatBRL(0);
     document.getElementById('total-plano').textContent = formatBRL(0);
+    renderFaixaCompetencia([]);
     renderConferenciaMes([]);
     return;
   }
 
   let totalFlash = 0, totalPlano = 0;
   const calculos = new Map(); // colaboradorId -> calc (reaproveitado pela conferência)
-  tbody.innerHTML = linhas.map(({ l, c }) => {
-    const calc = calcularLinhaColaborador(l, c, config, rotasMap);
-    // Enquanto rotas/parâmetros não chegaram do Firestore, não acusa problema neles.
-    if (!rotasCarregadas) {
-      calc.avisos = calc.avisos.filter(a => !a.codigo.startsWith('rota-'));
-      if (calc.rota.status !== 'sem-rota') calc.rota = { ...calc.rota, status: 'carregando' };
+  tbody.innerHTML = linhas.map(({ l, c, cx }) => {
+    const ap = linhaApurada(l, c, config, rotasMap);
+    const calc = ap.calc;
+    // Enquanto rotas/parâmetros não chegaram do Firestore, não acusa problema neles (linha ao vivo).
+    if (!ap.congelada) {
+      if (!rotasCarregadas) {
+        calc.avisos = calc.avisos.filter(a => !a.codigo.startsWith('rota-'));
+        if (calc.rota.status !== 'sem-rota') calc.rota = { ...calc.rota, status: 'carregando' };
+      }
+      if (!configCarregada) calc.avisos = calc.avisos.filter(a => !a.codigo.startsWith('param-'));
     }
-    if (!configCarregada) calc.avisos = calc.avisos.filter(a => !a.codigo.startsWith('param-'));
     calculos.set(l.colaboradorId, calc);
     totalFlash += calc.totalFlash;
     totalPlano += calc.totalPlano;
+    const travada = ap.congelada && !mesEmRevisao(l.mesReferencia);
+    const dis = travada ? ' disabled' : '';
     const avisosHtml = calc.avisos
-      .map(a => `<span class="aviso-linha${AVISOS_DE_ERRO.has(a.codigo) ? ' erro' : ''}">⚠ ${htmlSeguro(textoAviso(a, l))}</span>`).join('');
-    const diasAusencia = diasAusenciaDescontados(l);
+      .map(a => `<span class="aviso-linha${AVISOS_DE_ERRO.has(a.codigo) ? ' erro' : ''}">⚠ ${htmlSeguro(textoAviso(a, calc))}</span>`).join('');
+    const selo = ap.congelada ? `<span class="aviso-linha" style="color:inherit">${seloOrigem(ap.origem)}</span>` : '';
     const legadoMes = l.mesReferencia < MES_INICIO_ASSIDUIDADE;
+    const diasAusencia = ap.congelada ? numeroSeguro(ap.apuracao.diasAusencia) : diasAusenciaDescontados(l);
     const detalheDias = diasAusencia > 0
-      ? `<span class="sub-info">−${diasAusencia} dia(s) de ${legadoMes ? 'Faltas/Atest. (lançamento anterior a 11/2026)' : 'faltas'}</span>` : '';
-    const detalheRota = calc.rota.status === 'ok' && !calc.deFerias && c.recebeVT !== false
+      ? `<span class="sub-info">−${diasAusencia} dia(s) de "Faltas/Atest." (campo antigo${legadoFaltasPendente(l) ? ', a revisar' : ''})</span>` : '';
+    const detalheRota = calc.rota.status === 'ok' && !calc.deFerias && calc.insumos.recebeVT !== false
       ? `<span class="sub-info">rota ${htmlSeguro(calc.rota.rota.nome)}: +${formatBRL(calc.adicionalRotaDia)}/dia</span>` : '';
     return `
-      <tr data-row-id="${l.colaboradorId}">
+      <tr data-row-id="${l.colaboradorId}"${ap.congelada ? ' class="linha-gravada"' : ''}>
         <td><input type="checkbox" data-select-id="${l.colaboradorId}" ${selecionadosMes.has(l.colaboradorId) ? 'checked' : ''}></td>
-        <td>${c.nome}${avisosHtml}</td>
-        <td><input type="number" min="0" class="num-input" data-field="diasNoMes" value="${l.diasNoMes}"></td>
-        <td><input type="number" min="0" class="num-input" data-field="diasNaoUteis" value="${l.diasNaoUteis}"></td>
-        <td><input type="number" min="0" class="num-input" data-field="diasHomeOffice" value="${l.diasHomeOffice}"></td>
+        <td>${htmlSeguro(cx.nome)}${selo}${avisosHtml}</td>
+        <td><input type="number" min="0" class="num-input" data-field="diasNoMes" value="${l.diasNoMes}"${dis}></td>
+        <td><input type="number" min="0" class="num-input" data-field="diasNaoUteis" value="${l.diasNaoUteis}"${dis}></td>
+        <td><input type="number" min="0" class="num-input" data-field="diasHomeOffice" value="${l.diasHomeOffice}"${dis}></td>
         ${camposAssiduidade.map(([campo, rotulo]) => legadoMes
           ? '<td>—</td>'
-          : `<td><input type="number" min="0" step="1" class="num-input" data-assiduidade="${campo}" aria-label="${rotulo}" value="${valorAssiduidade(l[campo]) ?? ''}"></td>`).join('')}
+          : `<td><input type="number" min="0" step="1" class="num-input" data-assiduidade="${campo}" aria-label="${rotulo}" value="${valorAssiduidade(l[campo]) ?? ''}"${dis}></td>`).join('')}
         <td><strong data-bonus aria-live="polite">${exibirBonusAssiduidade(l)}</strong></td>
         <td data-col="dias-uteis">${calc.diasUteis}${detalheDias}</td>
         <td data-col="va">${formatBRL(calc.valorVA)}</td>
         <td data-col="vt">${formatBRL(calc.valorVT)}${detalheRota}</td>
         <td data-col="flash"><strong>${formatBRL(calc.totalFlash)}</strong></td>
-        <td>${c.valorPlanoSaude > 0 ? formatBRL(c.valorPlanoSaude) : '—'}</td>
-        <td><input type="number" min="0" step="0.01" class="num-input co-input" data-field="coParticipacao" value="${l.coParticipacao}"></td>
+        <td>${calc.insumos.valorPlanoSaude > 0 ? formatBRL(calc.insumos.valorPlanoSaude) : '—'}</td>
+        <td><input type="number" min="0" step="0.01" class="num-input co-input" data-field="coParticipacao" value="${l.coParticipacao}"${dis}></td>
         <td><strong>${formatBRL(calc.totalPlano)}</strong></td>
         <td style="text-align:right"><button class="btn-link" data-remove-id="${l.colaboradorId}">Remover</button></td>
       </tr>
@@ -2629,6 +3286,7 @@ function renderLancamentoTable() {
 
   document.getElementById('total-flash').textContent = formatBRL(totalFlash);
   document.getElementById('total-plano').textContent = formatBRL(totalPlano);
+  renderFaixaCompetencia(linhas);
   renderConferenciaMes(linhas, calculos);
   restaurarFocoLancamento(tbody, foco);
 
@@ -2652,7 +3310,7 @@ function renderLancamentoTable() {
       }
       input.disabled = true;
       try {
-        await updateDoc(doc(db, 'lancamentos', l.id), { [campo]: valor });
+        await gravarCampoLancamento(l, campo, valor);
         l[campo] = valor;
         input.value = valor;
         tr.querySelector('[data-bonus]').textContent = exibirBonusAssiduidade(l);
@@ -2660,7 +3318,7 @@ function renderLancamentoTable() {
         console.error('Erro ao salvar assiduidade:', erro);
         input.value = valorAssiduidade(l[campo]) ?? '';
         tr.querySelector('[data-bonus]').textContent = exibirBonusAssiduidade(l);
-        alert('Não foi possível salvar a assiduidade. Tente novamente.');
+        alert(erro.message && erro.message.startsWith('Compet') ? erro.message : 'Não foi possível salvar a assiduidade. Tente novamente.');
       } finally {
         input.disabled = false;
       }
@@ -2683,10 +3341,8 @@ function renderLancamentoTable() {
       // Grava só o campo editado: não regrava os demais a partir de uma cópia
       // possivelmente velha nem recria o campo "Faltas/Atest." legado.
       const campo = input.dataset.field;
-      await setDoc(doc(db, 'lancamentos', l.id), {
-        mesReferencia: l.mesReferencia, colaboradorId: l.colaboradorId,
-        [campo]: numeroSeguro(l[campo]),
-      }, { merge: true });
+      try { await gravarCampoLancamento(l, campo, numeroSeguro(l[campo])); }
+      catch (erro) { console.error('Erro ao salvar lançamento:', erro); alert(erro.message || 'Não foi possível salvar.'); }
     });
   });
   tbody.querySelectorAll('[data-select-id]').forEach(chk => {
@@ -2702,6 +3358,7 @@ function renderLancamentoTable() {
     btn.addEventListener('click', async () => {
       const employeeId = btn.dataset.removeId;
       const l = lancamentosDoMes.get(employeeId);
+      if (apuracaoValida(l.apuracao)) { alert('Competência com apuração gravada: a linha não pode ser removida. Use "Revisar competência" para ajustar os valores.'); return; }
       const nome = colaboradoresMap.get(employeeId)?.nome ?? '';
       if (!confirm(`Remover ${nome} do lançamento de ${formatMes(mesAtual)}?`)) return;
       await deleteDoc(doc(db, 'lancamentos', l.id));
@@ -2713,6 +3370,10 @@ function renderLancamentoTable() {
 async function aplicarEmLote(campo, valor) {
   if (selecionadosMes.size === 0) {
     alert('Marque pelo menos um colaborador na tabela antes de aplicar.');
+    return;
+  }
+  if ([...selecionadosMes].some(id => { const l = lancamentosDoMes.get(id); return l && apuracaoValida(l.apuracao); })) {
+    alert('Há linhas com apuração gravada entre as marcadas: elas não podem ser alteradas em lote. Use "Revisar competência".');
     return;
   }
   const batch = writeBatch(db);
@@ -2739,7 +3400,8 @@ let temporizadorResumos = null;
 
 function escutarTodosLancamentos() {
   onSnapshot(collection(db, 'lancamentos'), snap => {
-    todosLancamentosDocs = snap.docs.map(d => d.data());
+    todosLancamentosDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    preencherSelectVigencia('select-vigencia-parametros'); // competências fechadas deixam de ser oferecidas
     agendarAtualizacaoResumos();
   });
 }
@@ -2750,20 +3412,34 @@ function agendarAtualizacaoResumos() {
   temporizadorResumos = setTimeout(() => { carregarHistorico(); carregarDashboard(); }, 250);
 }
 
+// Mesma fonte da tela e do .xlsx (linhaApurada): competência gravada usa o registro,
+// as demais usam as vigências da PRÓPRIA competência -- nunca os valores de hoje.
 async function calcularResumoPorMes() {
-  const docs = todosLancamentosDocs ?? (await getDocs(collection(db, 'lancamentos'))).docs.map(d => d.data());
-  const porMes = new Map();
-  docs.forEach(l => {
-    const c = colaboradoresMap.get(l.colaboradorId);
-    if (!c) return;
-    const calc = calcularLinhaColaborador(l, c, config, rotasMap);
-    const atual = porMes.get(l.mesReferencia) || { colaboradores: 0, totalFlash: 0, totalPlano: 0 };
-    atual.colaboradores += 1;
-    atual.totalFlash += calc.totalFlash;
-    atual.totalPlano += calc.totalPlano;
-    porMes.set(l.mesReferencia, atual);
-  });
-  return porMes;
+  const docs = todosLancamentosDocs ?? (await getDocs(collection(db, 'lancamentos'))).docs.map(d => ({ id: d.id, ...d.data() }));
+  return resumirPorMes(docs, colaboradoresMap, config, rotasMap);
+}
+
+// Grava a apuração das competências ANTERIORES à atual que ainda não têm registro,
+// marcadas como "reconstruída" (recalculada agora; não é o registro original).
+// Repetível: o que já está gravado é ignorado e nada é sobrescrito.
+async function gravarHistoricoAnterior() {
+  const res = document.getElementById('historico-protecao-resultado');
+  if (todosLancamentosDocs === null || !dadosCarregados()) { alert('Aguarde o carregamento dos dados e tente de novo.'); return; }
+  const ate = somarMeses(competenciaAtual(), -1);
+  const plano = planejarGravacaoApuracao({ lancamentos: todosLancamentosDocs, colaboradores: colaboradoresMap, config, rotasMap, origem: 'reconstruida', agoraISO: agoraISO(), ate });
+  const sobra = plano.naoReconstruiveis.length ? ` ${plano.naoReconstruiveis.length} linha(s) de colaborador removido não puderam ser reconstruídas e seguem sem gravação.` : '';
+  if (!plano.operacoes.length) { res.textContent = `Nada a gravar: ${plano.jaGravados} linha(s) anteriores já estão gravadas.${sobra}`; return; }
+  const porMes = {};
+  plano.operacoes.forEach(o => { porMes[o.mesReferencia] = (porMes[o.mesReferencia] || 0) + 1; });
+  const lista = Object.keys(porMes).sort().map(m => `${formatCompetencia(m)}: ${porMes[m]}`).join(', ');
+  if (!confirm(`Gravar a apuração de ${plano.operacoes.length} linha(s) de competências anteriores a ${formatCompetencia(competenciaAtual())} (${lista})?\n\nELAS SERÃO MARCADAS COMO "RECONSTRUÍDAS": foram recalculadas agora com os dados disponíveis (valores-base dos parâmetros e cadastros) e NÃO são o registro do que foi pago na época — confira contra as planilhas originais. Os lançamentos originais não são alterados. Pode ser repetido sem duplicar.`)) return;
+  try {
+    await gravarOperacoesApuracao(plano.operacoes);
+    res.textContent = `Gravadas ${plano.operacoes.length} linha(s) como "reconstruída na implantação".${sobra}`;
+  } catch (erro) {
+    console.error('Erro ao gravar histórico:', erro);
+    res.textContent = 'Falha ao gravar. Tente de novo: o que já foi gravado é ignorado.';
+  }
 }
 
 async function carregarHistorico() {
@@ -2771,18 +3447,24 @@ async function carregarHistorico() {
   const tbody = document.getElementById('historico-tbody');
   const meses = Array.from(porMes.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   if (meses.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">Nenhum mês lançado ainda.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">Nenhum mês lançado ainda.</td></tr>';
     return;
   }
-  tbody.innerHTML = meses.map(([mes, r]) => `
+  tbody.innerHTML = meses.map(([mes, r]) => {
+    const partes = [];
+    if (r.gravadas) partes.push(`<span class="badge-origem gravada">${r.gravadas} gravada(s)</span>`);
+    if (r.reconstruidas) partes.push(`<span class="badge-origem reconstruida" title="Recalculada na implantação; não é o registro original">${r.reconstruidas} reconstruída(s)</span>`);
+    if (r.naoGravadas) partes.push(`<span class="badge-origem">${r.naoGravadas} calculada(s)</span>`);
+    return `
     <tr>
       <td>${formatMes(mes)}</td>
       <td>${r.colaboradores}</td>
       <td>${formatBRL(r.totalFlash)}</td>
       <td>${formatBRL(r.totalPlano)}</td>
+      <td>${partes.join(' ')}</td>
       <td style="text-align:right"><button class="btn-link" style="color:var(--blue)" data-abrir-mes="${mes}">Abrir</button></td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
   tbody.querySelectorAll('[data-abrir-mes]').forEach(btn => {
     btn.addEventListener('click', () => {
       mesAtual = btn.dataset.abrirMes;
@@ -2884,11 +3566,11 @@ async function carregarDashboard() {
 
 // ── Exportação .xlsx ─────────────────────────────────────────────
 function exportarMesAtual() {
-  const linhas = Array.from(lancamentosDoMes.values())
-    .map(l => ({ l, c: colaboradoresMap.get(l.colaboradorId) }))
-    .filter(x => x.c)
-    .sort((a, b) => a.c.nome.localeCompare(b.c.nome))
-    .map(({ l, c }) => ({ l, c, calc: calcularLinhaColaborador(l, c, config, rotasMap) }));
+  // Mesma fonte da tela: linha gravada usa o registro; as demais, as vigências da competência.
+  const linhas = linhasDoMes().map(({ l, c, cx }) => {
+    const ap = linhaApurada(l, c, config, rotasMap);
+    return { l, c: cx, calc: ap.calc, congelada: ap.congelada, origem: ap.origem };
+  });
 
   const { header, rows } = montarPlanilhaMes(mesAtual, linhas);
 
@@ -3088,6 +3770,7 @@ let todasFeriasMap = new Map(); // colaboradorId -> [periodos]
 
 function escutarTodasFerias() {
   onSnapshot(collection(db, 'ferias'), snap => {
+    feriasCarregadas = true;
     todasFeriasMap.clear();
     snap.forEach(d => {
       const periodo = { id: d.id, ...d.data() };
@@ -3321,18 +4004,7 @@ async function criarPeriodoFerias() {
   sugerirProximoLimiteFerias();
 }
 
-function estaDeFeriasNoMes(colaboradorId, mesReferencia) {
-  const periodos = todasFeriasMap.get(colaboradorId) || [];
-  const [ano, mes] = mesReferencia.split('-').map(Number);
-  const inicioMes = new Date(ano, mes - 1, 1);
-  const fimMes = new Date(ano, mes, 0);
-  return periodos.some(p => {
-    if (!p.gozadaInicio || !p.gozadaFim) return false;
-    const gi = new Date(p.gozadaInicio + 'T00:00:00');
-    const gf = new Date(p.gozadaFim + 'T00:00:00');
-    return gi <= fimMes && gf >= inicioMes;
-  });
-}
+// (a regra "férias no mês" agora vive no bloco de cálculo: analisarFerias())
 
 function estaDeFeriasHoje(colaboradorId) {
   const hoje = new Date();

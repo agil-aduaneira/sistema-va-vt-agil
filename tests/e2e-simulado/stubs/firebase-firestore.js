@@ -58,10 +58,18 @@ export function onSnapshot(alvo, cb) {
 export const getDocs = async (alvo) => instantaneoColecao(alvo.nome, alvo.restricoes);
 export const getDoc = async (ref) => instantaneoDoc(ref);
 
+// setDoc(..., { merge: true }) do Firestore mescla MAPAS em profundidade (preserva as chaves não citadas).
+const ehMapa = v => v && typeof v === 'object' && !Array.isArray(v);
+const mesclar = (a, b) => {
+  const r = { ...a };
+  for (const [k, v] of Object.entries(b)) r[k] = ehMapa(v) && ehMapa(a?.[k]) ? mesclar(a[k], v) : v;
+  return r;
+};
+
 export async function setDoc(ref, data, opcoes = {}) {
   validar(data);
   const col = colecao(ref.colecao);
-  col[ref.id] = opcoes.merge ? { ...(col[ref.id] ?? {}), ...structuredClone(data) } : structuredClone(data);
+  col[ref.id] = opcoes.merge ? mesclar(col[ref.id] ?? {}, structuredClone(data)) : structuredClone(data);
   notificar(ref.colecao);
 }
 export async function updateDoc(ref, data) {
@@ -86,5 +94,12 @@ export function writeBatch() {
   return lote;
 }
 
+// updateDoc NÃO mescla mapas aninhados (substitui o campo inteiro) -- exatamente como o Firestore real.
 // Ganchos só para inspeção/automação no navegador de teste.
-window.__fakefs = { dados: () => structuredClone(dados), reset: () => { localStorage.removeItem(CHAVE); location.reload(); } };
+window.__fakefs = {
+  dados: () => structuredClone(dados),
+  reset: () => { localStorage.removeItem(CHAVE); location.reload(); },
+  // Simula alterações "por fora" do app (ex.: editar/apagar um registro antigo) para provar a proteção.
+  escrever: (nomeColecao, id, objeto) => { colecao(nomeColecao)[id] = structuredClone(objeto); notificar(nomeColecao); },
+  apagar: (nomeColecao, id) => { delete colecao(nomeColecao)[id]; notificar(nomeColecao); },
+};

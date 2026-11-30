@@ -43,45 +43,90 @@ Pessoal" para refletir isso.
 ## Regras da apuração mensal
 
 O cálculo fica num bloco puro do `index.html` (entre `// CALCULO-INICIO` e `// CALCULO-FIM`) e é
-testado por `tests/calculo/`.
+testado por `tests/calculo/`, inclusive por regressão diferencial contra a implementação validada
+(commit `8efdbce`, congelada em `tests/calculo/referencia-validada.js`).
 
-- **Dias úteis** = Mês − Não úteis − dias de ausência.
-  - **A partir de 11/2026**, dias de ausência = *Faltas justificadas (dias)* + *Faltas
-    injustificadas (dias)*. **Atestados (qtd.)** é a quantidade de documentos entregues: não é
-    número de dias, não desconta V.R./V.T. e só alimenta o bônus.
-  - **Até 10/2026** continua valendo o campo antigo `faltasAtestado` ("Faltas/Atest."), que segue
-    gravado no banco mas não aparece mais na tela (o lançamento mostra "−N dia(s)" ao lado dos
-    dias úteis).
+- **Dias úteis** = Mês − Não úteis − "Faltas/Atest." (campo `faltasAtestado`). **Só esse campo
+  desconta** V.R./V.T. (regra validada). *Faltas justificadas (dias)*, *Faltas injustificadas
+  (dias)* e *Atestados (qtd.)* **alimentam apenas o bônus**: dias de ausência e quantidade de
+  documentos são grandezas diferentes. Retirar a coluna "Faltas/Atest." da tela não cria regra nova:
+  o valor já gravado continua valendo (veja "Revisão do Faltas/Atest. antigo").
 - **V.R.** = dias úteis × V.R. diário.
 - **V.T.** = (dias úteis − Home) × (V.T. diário + adicional da rota intermunicipal do colaborador,
   se tiver). A rota é ligada ao cadastro por **id** (`rotaId`), nunca por nome.
-- **Zeram V.R. e V.T. do mês**: férias que tocam o mês (aba Férias) ou "Não recebe" no cadastro.
-  A linha do lançamento diz o motivo.
+- **Férias**: por padrão, qualquer dia de férias que toque o mês zera V.R. e V.T. do mês inteiro
+  (regra validada). Em Parâmetros existe a alternativa "zerar só se as férias cobrirem o mês
+  inteiro", que vale **a partir da competência escolhida** (nunca para trás). "Não recebe" no
+  cadastro também zera. A linha do lançamento diz o motivo.
 - **Flash** = V.R. + V.T. O **bônus de assiduidade** (R$ 300 / R$ 150 / R$ 0) é apurado à parte e
   não entra no Flash.
-- Nenhum valor calculado é gravado: o lançamento guarda só os dias digitados e a tela recalcula a
-  partir do cadastro, rotas, parâmetros e férias. Alterou o cadastro → a competência aberta já
-  reflete, sem recriar nada. O mesmo vale para meses antigos (não existe "fechamento" de competência).
-  Histórico e Dashboard acompanham as mesmas mudanças (recalculam sozinhos, sem recarregar a página).
 
-### "Faltas/Atest." antigo (a partir de 11/2026)
+## Vigência: alterar hoje não muda o passado
 
-O campo foi retirado da tela. Valores já digitados nele em competências de 11/2026 em diante **não
-descontam mais V.R./V.T.** (evita descontar duas vezes a mesma ausência) e **não são convertidos**
-em atestados nem em dias — são classificações diferentes. Eles aparecem na **Conferência do mês**
-para alguém lançar os dias e a quantidade de atestados nos campos próprios e marcar como
-revisado (grava `faltasAtestadoRevisadoEm`; o valor original continua no banco).
+Tudo o que entra no cálculo muda **a partir de uma competência** (AAAA-MM), nunca para trás:
 
-### Conferência do mês
+| O que | Onde fica | Quem grava |
+|---|---|---|
+| V.R. diário, V.T. diário, regra de férias | `config/geral.vigencias` | Parâmetros (campo "valem a partir da competência") |
+| Adicional da rota | `rotas/{id}.vigencias` | Parâmetros › Transporte Intermunicipal (ao editar o valor) |
+| Recebe V.R., recebe V.T., rota, plano de saúde | `colaboradores/{id}.vigencias` | Formulário do colaborador, botões Recebe/Não recebe, aplicação em lote e "Vincular" da Conferência |
+
+- O valor-base do documento (campos de sempre) **nunca é reescrito** depois da primeira vigência;
+  ele vale para as competências anteriores à primeira vigência registrada. Cada vigência é um mapa
+  `{ "2026-12": { valorAdicional: 25, registradoEm: "..." } }` e a gravação é um `setDoc(..., { merge: true })`
+  (o merge de mapas preserva as demais vigências; repetir a gravação não duplica nada).
+- Para uma competência, vale a última vigência com início ≤ ela; sem vigência, o valor-base.
+- O início sugerido é a competência atual (vem do **relógio**, nunca de um mês fixo no código) e dá
+  para programar uma futura. Início anterior à competência atual é recusado ("use Revisar
+  competência"), assim como início numa competência já fechada.
+- Exemplo: adicional da rota de R$ 22,70 para R$ 25,00 com vigência em 12/2026 → novembro continua
+  com R$ 22,70 e dezembro usa R$ 25,00.
+- Rota que está (ou já esteve) no cadastro de algum colaborador **não pode ser excluída**: isso
+  apagaria o valor dela em competências em que foi usada.
+
+## Apuração gravada (competências protegidas)
+
+Um lançamento com `apuracao` gravada é a fonte dos valores daquela competência: tela, Histórico,
+Dashboard e `.xlsx` leem o registro (função única `linhaApurada`) e **nunca recalculam**.
+
+- **Fechar competência** (botão no Lançamento mensal, na competência atual): grava `apuracao`
+  (`origem: "fechamento"`) com os valores, os insumos usados (V.R./V.T. diários, adicional, rota,
+  elegibilidade, plano, regra de férias), o bônus e os avisos. Os campos da linha ficam travados.
+- **Gravar apuração das competências anteriores** (aba Histórico): inicialização para o que já
+  existia. Como não há registro do que foi pago na época, grava com `origem: "reconstruida"`
+  (recalculada agora com os dados disponíveis). Aparece como **reconstruída** na tela, no Histórico
+  e no `.xlsx` e **não é o registro original**: confira contra as planilhas pagas. É repetível: só
+  grava o que ainda não tem `apuracao`, nunca sobrescreve e não altera os lançamentos originais.
+  Linhas de colaborador removido não podem ser reconstruídas e ficam listadas como tal.
+- **Revisar competência** (única porta para corrigir o passado): pede o motivo, libera os campos e
+  cada alteração regrava a apuração (`origem: "revisada"`) e acrescenta um registro em
+  `lancamentos/{id}.revisoes` (motivo, campo, de/para e as mudanças de valor). "Recalcular esta
+  competência" refaz as linhas com as vigências da competência e registra as diferenças.
+- Abrir tela, navegar ou exportar **não gravam nada**.
+- Limites conhecidos: a vigência não existe para períodos de férias nem para dados fora da lista
+  acima; competências **sem** apuração gravada ficam expostas a edições retroativas de férias e de
+  lançamento — por isso a recomendação é gravar a apuração.
+
+## Revisão do "Faltas/Atest." antigo
+
+A coluna saiu da tela, mas o valor continua no banco e continua descontando (regra validada). Em
+competências de 11/2026 em diante, lançamentos com `faltasAtestado` diferente de zero e sem revisão
+aparecem na **Conferência do mês** e deixam os **totais marcados como provisórios**. Para cada um o
+operador classifica nos campos corretos (justificadas, injustificadas, atestados) e **escolhe**
+manter ou remover o desconto; a escolha é gravada em `faltasAtestadoRevisao` (decisão, valor
+original, classificação, data, observação). Nada é convertido nem marcado automaticamente e o valor
+original em `faltasAtestado` permanece. Competências até 10/2026 não mudam.
+
+## Conferência do mês
 
 Painel no topo do Lançamento Mensal: Faltas/Atest. antigo a revisar, rotas intermunicipais com
-vínculo quebrado (com ação **Vincular** / **Usar V.T. normal**), dados de lançamento inválidos e
-colaboradores com V.R./V.T. zerado e o motivo.
+vínculo quebrado (**Vincular** / **Usar V.T. normal**, com vigência a partir do mês exibido), dados
+de lançamento inválidos e colaboradores com V.R./V.T. zerado e o motivo.
 
-### Testes
+## Testes
 
 ```
-node --test "tests/calculo/*.test.mjs"      # regras de cálculo, exportação e estrutura da tela
+node --test "tests/calculo/*.test.mjs"      # regras, regressão contra o validado, vigência, apuração, exportação, estrutura
 node tests/e2e-simulado/servidor.mjs        # harness no navegador com Firebase simulado (ver LEIA-ME da pasta)
 ```
 
