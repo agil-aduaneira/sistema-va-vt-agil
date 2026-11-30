@@ -22,12 +22,15 @@ export function extrairBlocoCalculo(html = lerIndexHtml()) {
 }
 
 const NOMES_EXPORTADOS = [
-  'MES_INICIO_ASSIDUIDADE', 'REGRA_FERIAS_PADRAO', 'numeroSeguro', 'parseValorMonetario',
+  'MES_INICIO_ASSIDUIDADE', 'numeroSeguro', 'parseValorMonetario',
   'ehCompetencia', 'competenciaDe', 'somarMeses', 'vigenteEm', 'configNoMes', 'rotaNoMes', 'colaboradorNoMes',
   'validarInicioVigencia', 'opcoesInicioVigencia', 'montarPatchVigencia', 'listarVigencias',
-  'diasAusenciaDescontados', 'legadoFaltasPendente', 'camposAssiduidade', 'valorAssiduidade', 'calcularBonusAssiduidade',
-  'analisarFerias', 'calcMonthlyEntry', 'resolverRotaColaborador', 'calcularLinhaColaborador',
-  'apuracaoValida', 'semUndefined', 'montarApuracao', 'calcDaApuracao', 'linhaApurada', 'colaboradorParaExibicao',
+  'temDiasAusenciaInformado', 'legadoDescontaAgora', 'diasAusenciaDescontados', 'legadoFaltasPendente', 'totalDependeDeRevisao',
+  'camposAssiduidade', 'valorAssiduidade', 'calcularBonusAssiduidade',
+  'analisarFerias', 'calcularComInsumosPreservados', 'apuracaoRevisadaPreservando', 'mesesTocadosPorFerias', 'competenciasExpostasPorFerias',
+  'calcMonthlyEntry', 'resolverRotaColaborador', 'calcularLinhaColaborador',
+  'apuracaoValida', 'semUndefined', 'montarApuracao', 'calcDaApuracao', 'lancamentoParaExibicao', 'bonusDaLinha',
+  'diasAusenciaDaLinha', 'linhaDependeDeRevisao', 'linhaApurada', 'colaboradorParaExibicao',
   'planejarGravacaoApuracao', 'diferencaApuracao', 'montarRegistroRevisao', 'resumirPorMes', 'montarPlanilhaMes',
 ];
 
@@ -54,7 +57,7 @@ export function carregarReferencia({ ferias = {} } = {}) {
   return vm.runInNewContext(`${codigo}\n;({ calcMonthlyEntry, calcularLinhaColaborador, calcularBonusAssiduidade })`, sandbox, { filename: 'referencia-validada.js' });
 }
 
-// Parâmetros reais do exemplo: V.R. R$ 38,00/dia (722,00 / 19) e V.T. R$ 10,80/dia (205,20 / 19).
+// Parâmetros do exemplo: V.R. R$ 38,00/dia (722,00 / 19) e V.T. R$ 10,80/dia (205,20 / 19).
 export const CONFIG = { valorDiarioVA: 38, valorDiarioVT: 10.8 };
 
 export function rotasExemplo() {
@@ -76,5 +79,5 @@ export function colaborador(extra = {}) {
   return { nome: 'COLABORADOR TESTE', salarioBase: 3000, valorPlanoSaude: 0, ...extra };
 }
 
-// Array.from: os arrays do bloco rodam em outro "realm" (vm) e não são deepStrictEqual a arrays do host.
+// Os arrays do bloco rodam em outro "realm" (vm) e não são deepStrictEqual a arrays do host.
 export const paraHost = v => JSON.parse(JSON.stringify(v));

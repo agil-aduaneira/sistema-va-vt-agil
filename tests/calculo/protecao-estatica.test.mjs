@@ -59,9 +59,11 @@ describe('fonte única dos valores (tela, Histórico, Dashboard e .xlsx)', () =>
     assert.ok(marca > 0);
     const fora = script.slice(marca).split(/\r?\n/).map(l => l.replace(/\/\/.*$/, '')).join('\n');
     const chamadas = [...fora.matchAll(/calcularLinhaColaborador\(/g)].length;
-    // permitido apenas nas revisões (apuracaoRevisada e recalculo), onde o recálculo é a ação explícita
-    assert.equal(chamadas, 1, 'só apuracaoRevisada() pode recalcular direto');
-    assert.match(fora, /function apuracaoRevisada[\s\S]*?calcularLinhaColaborador\(/);
+    // permitido apenas no recálculo EXPLÍCITO da revisão; a edição de um campo usa os insumos preservados
+    assert.equal(chamadas, 1, 'só apuracaoRecalculada() pode recalcular direto');
+    assert.match(fora, /function apuracaoRecalculada[\s\S]*?calcularLinhaColaborador\(/);
+    assert.match(fora, /function apuracaoRevisada\(l, c, anterior\) \{\s*return apuracaoRevisadaPreservando\(l, c, anterior, agoraISO\(\)\);/);
+    assert.match(script.slice(0, marca), /function apuracaoRevisadaPreservando[\s\S]*?calcularComInsumosPreservados\(l, anterior\)/);
     assert.match(fora, /const ap = linhaApurada\(l, c, config, rotasMap\);/);
     assert.match(fora, /return resumirPorMes\(docs, colaboradoresMap, config, rotasMap\);/);
   });

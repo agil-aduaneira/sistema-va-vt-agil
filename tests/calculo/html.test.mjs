@@ -38,8 +38,8 @@ describe('tela de Lançamento mensal', () => {
     assert.match(dica, /quantidade de atestados/i);
   });
 
-  test('número de colunas do cabeçalho = 17 e o rodapé soma o mesmo número', () => {
-    assert.equal(ths.length, 17);
+  test('número de colunas do cabeçalho = 18 e o rodapé soma o mesmo número', () => {
+    assert.equal(ths.length, 18);
     const tfoot = tabela.slice(tabela.indexOf('<tfoot>'), tabela.indexOf('</tfoot>'));
     const spans = [...tfoot.matchAll(/<td([^>]*)>/g)].map(m => Number((m[1].match(/colspan="(\d+)"/) || [0, 1])[1]));
     assert.equal(spans.reduce((a, b) => a + b, 0), ths.length);

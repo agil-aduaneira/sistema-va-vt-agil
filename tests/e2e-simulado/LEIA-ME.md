@@ -35,12 +35,15 @@ oficial nem um teste com dados de produção. Numa aba sem foco de janela o nave
 | F | rota excluída | 722,00 | 205,20 | 927,20 (aviso + Vincular) |
 | G | "Faltas/Atest." antigo = 2 | 646,00 | 183,60 | 829,60 (desconta como validado; total provisório até a revisão) |
 | H | antigo = 1 e 1 injustificada | 684,00 | 194,40 | 878,40 (um só desconto) |
-| I | **quadro "benefícios zerados com 19 dias úteis"**: "Recebe", férias 05/10 a 03/11 | 0 | 0 | 0 (explica: férias tocam 3 dias) |
+| I | **quadro "benefícios zerados com 19 dias úteis"**: "Recebe", férias 05/10 a 03/11 | 0 | 0 | 0 (diagnóstico: a regra de férias existente; a tela explica "férias tocam 3 dias") |
 | J | **quadro "V.T. sem o adicional da rota"**: `rotaId` de rota que não existe | 722,00 | 205,20 | 927,20 (aviso + Vincular) |
 
-Roteiro verificado no navegador (resultados no relatório da entrega): revisão do legado (G manter/remover,
-H), regra de férias com vigência em 11/2026 (I passa a 722,00/205,20/927,20; D segue zerado; outubro
-intacto), Vincular a rota do J (vigência 11/2026; outubro intacto), V.R. 38→40 em 11/2026, V.T. e adicional
-com vigência futura em 12/2026, mudança de elegibilidade, inicialização do histórico duas vezes (sem
-duplicar), alterações "por fora" sem efeito em competência gravada, recarregar e exportar, fechar
-competência, revisão com log, e virada para `?hoje=2026-12-01`.
+Roteiro verificado no navegador (resultados no relatório da entrega): entrada "Dias de ausência (desconto
+V.R./V.T.)", revisão do legado (G manter/remover, H), Vincular a rota do J (vigência 11/2026; outubro
+intacto), V.R. 38→40 em 11/2026, V.T. e adicional com vigência futura em 12/2026, mudança de
+elegibilidade, bloqueio de edição de férias que atingem competência anterior sem apuração, inicialização
+do histórico duas vezes (sem duplicar), alterações "por fora" sem efeito em competência gravada
+(inclusive bônus), recarregar e exportar, fechar competência, revisão com log e virada para
+`?hoje=2026-12-01`. A regra de férias NÃO é alterada em nenhum cenário.
+
+Este harness usa Firebase SIMULADO. A validação no emulador oficial está em `../emulador/`.

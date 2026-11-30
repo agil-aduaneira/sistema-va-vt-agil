@@ -315,9 +315,10 @@ tr.linha-gravada td{background:#FAFCFB}
     <h1>Lançamento mensal</h1>
     <div class="subtitle">V.R. e V.T. recalculados automaticamente conforme os dias informados.</div>
     <div class="dica-assiduidade" id="orientacao-ausencias">
-      <strong>Faltas justificadas</strong> e <strong>injustificadas</strong>: informe a quantidade de <strong>dias</strong> de ausência.<br>
-      <strong>Atestados</strong>: informe a <strong>quantidade de atestados</strong> entregues no mês (não é número de dias).<br>
-      Os três campos alimentam o bônus de assiduidade e não alteram V.R./V.T.
+      <strong>Dias de ausência (desconto V.R./V.T.)</strong>: informe os <strong>dias</strong> que devem ser descontados de V.R. e V.T. É a única entrada que reduz esses benefícios; não use "Não úteis" para faltas.<br>
+      <strong>Faltas justificadas</strong> e <strong>injustificadas</strong>: <strong>dias</strong> de ausência para o bônus de assiduidade.<br>
+      <strong>Atestados</strong>: <strong>quantidade de atestados</strong> entregues no mês (não é número de dias).<br>
+      Faltas justificadas, injustificadas e atestados alimentam apenas o bônus e não alteram V.R./V.T.
     </div>
 
     <div class="card" id="faixa-competencia" style="display:none">
@@ -364,7 +365,7 @@ tr.linha-gravada td{background:#FAFCFB}
         <thead>
           <tr>
             <th><input type="checkbox" id="chk-select-all" title="Selecionar todos"></th>
-            <th>Colaborador</th><th>Mês</th><th>Não úteis</th><th>Home</th><th title="Quantidade de DIAS de falta com justificativa. Alimenta o bônus; não altera V.R./V.T.">Faltas justificadas (dias)</th><th title="Quantidade de DIAS de falta sem justificativa. Alimenta o bônus; não altera V.R./V.T.">Faltas injustificadas (dias)</th><th title="QUANTIDADE de atestados entregues no mês (não é número de dias). Alimenta o bônus; não altera V.R./V.T.">Atestados (qtd.)</th><th>Bônus apurado</th>
+            <th>Colaborador</th><th>Mês</th><th>Não úteis</th><th>Home</th><th title="Dias de AUSÊNCIA que reduzem os dias úteis de V.R./V.T. (regra validada). Não é quantidade de atestados e não substitui 'Não úteis'.">Dias de ausência (desconto V.R./V.T.)</th><th title="Quantidade de DIAS de falta com justificativa. Alimenta o bônus; não altera V.R./V.T.">Faltas justificadas (dias)</th><th title="Quantidade de DIAS de falta sem justificativa. Alimenta o bônus; não altera V.R./V.T.">Faltas injustificadas (dias)</th><th title="QUANTIDADE de atestados entregues no mês (não é número de dias). Alimenta o bônus; não altera V.R./V.T.">Atestados (qtd.)</th><th>Bônus apurado</th>
             <th>Dias úteis</th><th>V.R.</th><th>V.T.</th><th>FLASH</th><th>P. Saúde</th>
             <th>Co-part.</th><th>TT Plano</th><th></th>
           </tr>
@@ -372,7 +373,7 @@ tr.linha-gravada td{background:#FAFCFB}
         <tbody id="lancamento-tbody"></tbody>
         <tfoot>
           <tr>
-            <td colspan="12">Total do mês</td>
+            <td colspan="13">Total do mês</td>
             <td id="total-flash">R$ 0,00</td>
             <td colspan="2"></td>
             <td id="total-plano">R$ 0,00</td>
@@ -571,14 +572,7 @@ tr.linha-gravada td{background:#FAFCFB}
           <input type="number" step="0.01" id="input-vt">
         </div>
         <div class="field">
-          <label>Férias que tocam parte do mês</label>
-          <select id="select-regra-ferias">
-            <option value="qualquer-sobreposicao">Zerar V.R./V.T. do mês inteiro (regra atual)</option>
-            <option value="mes-inteiro">Zerar só se as férias cobrirem o mês inteiro</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>V.R., V.T. e regra de férias valem a partir da competência</label>
+          <label>V.R. e V.T. valem a partir da competência</label>
           <select id="select-vigencia-parametros"></select>
           <span class="sub-info">Competências anteriores continuam com os valores que tinham. Escolha a competência atual para aplicar já, ou uma futura para programar.</span>
         </div>
@@ -604,7 +598,7 @@ tr.linha-gravada td{background:#FAFCFB}
     </div>
 
     <div class="card" id="card-vigencias-parametros" style="max-width:640px">
-      <strong style="font-size:13px;color:var(--navy)">Vigências registradas (V.R., V.T. e regra de férias)</strong>
+      <strong style="font-size:13px;color:var(--navy)">Vigências registradas (V.R. e V.T.)</strong>
       <div class="sub-info" style="margin:4px 0 8px">Valor-base = o que vale para competências anteriores à primeira vigência abaixo.</div>
       <ul id="lista-vigencias-parametros" class="lista-vigencias"></ul>
     </div>
@@ -1100,11 +1094,6 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 // tests/calculo/*.test.mjs. Mantenha as marcas CALCULO-INICIO/FIM.
 // CALCULO-INICIO
 const MES_INICIO_ASSIDUIDADE = '2026-11';
-// Regra de férias padrão = a regra validada e documentada na aba Férias: qualquer
-// período de férias que toque o mês zera V.R./V.T. do mês inteiro. A alternativa
-// 'mes-inteiro' só vale quando registrada como parâmetro com vigência.
-const REGRA_FERIAS_PADRAO = 'qualquer-sobreposicao';
-const REGRAS_FERIAS = ['qualquer-sobreposicao', 'mes-inteiro'];
 
 // Número finito ou 0 -- campo ausente/inválido nunca vira NaN (que o
 // formatBRL mostraria como "R$ 0,00", escondendo o erro).
@@ -1156,8 +1145,7 @@ function vigenteEm(base, vigencias, chave, mes) {
 
 function configNoMes(config, mes) {
   const r = { ...config };
-  for (const k of ['valorDiarioVA', 'valorDiarioVT', 'regraFerias']) r[k] = vigenteEm(config, config.vigencias, k, mes);
-  if (!REGRAS_FERIAS.includes(r.regraFerias)) r.regraFerias = REGRA_FERIAS_PADRAO;
+  for (const k of ['valorDiarioVA', 'valorDiarioVT']) r[k] = vigenteEm(config, config.vigencias, k, mes);
   return r;
 }
 
@@ -1214,24 +1202,39 @@ function listarVigencias(entidade, chaves) {
 }
 
 // ── Ausências (regra validada) ──────────────────────────────────
-// Regra validada (commit 8efdbce): SÓ o campo "Faltas/Atest." (faltasAtestado)
-// reduz os dias úteis e, portanto, V.R. e V.T. Os campos Faltas justificadas /
-// injustificadas (dias) e Atestados (qtd.) alimentam apenas o bônus. Tirar a
-// coluna da tela não cria regra nova: o valor já gravado continua valendo, a
-// menos que a revisão manual registre que foi lançado por engano.
+// Regra validada (commit 8efdbce): SÓ os dias de ausência informados para desconto
+// reduzem os dias úteis e, portanto, V.R. e V.T. Antes isso era o campo ambíguo
+// "Faltas/Atest." (`faltasAtestado`); agora a entrada tem nome próprio:
+// "Dias de ausência (desconto V.R./V.T.)" (`diasAusenciaDesconto`), separada da
+// quantidade de atestados e de "Não úteis". Faltas justificadas/injustificadas (dias)
+// e Atestados (qtd.) alimentam apenas o bônus -- nunca descontam.
+// Sem duplicar: se `diasAusenciaDesconto` foi informado (inclusive 0), ele vale e o
+// valor antigo é ignorado; senão vale o antigo, a menos que a revisão manual tenha
+// decidido removê-lo (o valor original nunca é apagado).
+const temDiasAusenciaInformado = l => l.diasAusenciaDesconto !== undefined && l.diasAusenciaDesconto !== null && l.diasAusenciaDesconto !== '';
+
+function legadoDescontaAgora(l) {
+  const rev = l.faltasAtestadoRevisao;
+  return !temDiasAusenciaInformado(l) && !(rev && rev.decisao === 'remover') && numeroSeguro(l.faltasAtestado) !== 0;
+}
+
 function diasAusenciaDescontados(l) {
+  if (temDiasAusenciaInformado(l)) return numeroSeguro(l.diasAusenciaDesconto);
   const rev = l.faltasAtestadoRevisao;
   if (rev && rev.decisao === 'remover') return 0;
   return numeroSeguro(l.faltasAtestado);
 }
 
-// Lançamento a partir de 2026-11 com "Faltas/Atest." != 0 e sem revisão registrada:
-// o desconto continua (regra validada), mas o total é provisório até a revisão.
+// Lançamento a partir de 2026-11 com "Faltas/Atest." antigo != 0 e sem revisão
+// registrada: precisa de decisão manual (manter ou retirar o desconto).
 function legadoFaltasPendente(l) {
   return l.mesReferencia >= MES_INICIO_ASSIDUIDADE
     && numeroSeguro(l.faltasAtestado) !== 0
     && !l.faltasAtestadoRevisao;
 }
+
+// O total da linha depende da revisão enquanto o desconto vigente vem do valor antigo ainda não revisado.
+const totalDependeDeRevisao = l => legadoFaltasPendente(l) && legadoDescontaAgora(l);
 
 // Campos de frequência (a partir de 2026-11). Dias de ausência x quantidade de
 // documentos são grandezas diferentes -- por isso os rótulos trazem a unidade.
@@ -1260,11 +1263,11 @@ function calcularBonusAssiduidade(lancamento) {
 // ── Férias ──────────────────────────────────────────────────────
 const ehDataISO = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
-// Quais períodos de férias tocam o mês, quantos dias de calendário do mês ficam
-// cobertos e se o mês inteiro está coberto. `zera` aplica a regra vigente:
-//  - 'qualquer-sobreposicao' (padrão validado): qualquer dia de férias no mês zera;
-//  - 'mes-inteiro': só zera se TODOS os dias do mês estão em férias.
-function analisarFerias(periodos, mes, regra) {
+// Quais períodos de férias tocam o mês e quantos dias de calendário do mês ficam
+// cobertos. Regra validada e documentada na aba Férias (NÃO alterada): qualquer dia
+// de férias que toque o mês zera V.R. e V.T. do mês inteiro. `diasCobertos` e
+// `cobreMes` só explicam o resultado na tela; não mudam o critério.
+function analisarFerias(periodos, mes) {
   const [ano, m] = mes.split('-').map(Number);
   const diasNoMes = new Date(ano, m, 0).getDate();
   const dia = d => `${mes}-${String(d).padStart(2, '0')}`;
@@ -1273,11 +1276,34 @@ function analisarFerias(periodos, mes, regra) {
   let cobertos = 0;
   for (let d = 1; d <= diasNoMes; d++) if (tocam.some(p => p.gozadaInicio <= dia(d) && p.gozadaFim >= dia(d))) cobertos++;
   const cobreMes = cobertos === diasNoMes;
-  const zera = regra === 'mes-inteiro' ? cobreMes : tocam.length > 0;
+  const zera = tocam.length > 0;
   return {
-    zera, cobreMes, diasCobertos: cobertos, diasNoMes, regra,
+    zera, cobreMes, diasCobertos: cobertos, diasNoMes,
     periodos: tocam.map(p => ({ inicio: p.gozadaInicio, fim: p.gozadaFim })),
   };
+}
+
+// Competências (AAAA-MM) que um período de férias toca.
+function mesesTocadosPorFerias(p) {
+  if (!p || !ehDataISO(p.gozadaInicio) || !ehDataISO(p.gozadaFim) || p.gozadaFim < p.gozadaInicio) return [];
+  const saida = [];
+  const fim = p.gozadaFim.slice(0, 7);
+  for (let m = p.gozadaInicio.slice(0, 7); m <= fim && saida.length < 600; m = somarMeses(m, 1)) saida.push(m);
+  return saida;
+}
+
+// Proteção do histórico contra edição de férias: uma alteração (antes -> depois) muda o
+// resultado das competências cujo conjunto de férias tocadas mudou. Devolve as ANTERIORES à
+// atual que ainda têm lançamento SEM apuração gravada -- alterar as férias reescreveria esses
+// meses sem aviso. As que já têm apuração gravada estão protegidas e não entram.
+// (a regra de férias em si não muda; isto só impede o efeito retroativo silencioso)
+function competenciasExpostasPorFerias(periodoAntes, periodoDepois, lancamentosDoColaborador, hoje = new Date()) {
+  const antes = new Set(mesesTocadosPorFerias(periodoAntes));
+  const depois = new Set(mesesTocadosPorFerias(periodoDepois));
+  const mudaram = [...antes, ...depois].filter(m => antes.has(m) !== depois.has(m));
+  const atual = competenciaDe(hoje);
+  return [...new Set(mudaram)].filter(m => m < atual)
+    .filter(m => lancamentosDoColaborador.some(l => l.mesReferencia === m && !apuracaoValida(l.apuracao))).sort();
 }
 
 function calcMonthlyEntry({ diasNoMes, diasNaoUteis, diasHomeOffice, diasAusencia, coParticipacao, valorPlanoSaude, valorDiarioVA, valorDiarioVT }) {
@@ -1326,16 +1352,15 @@ function calcularLinhaColaborador(entry, colaboradorBruto, configBruta, rotasMap
   });
 
   const avisos = [];
-  const ferias = analisarFerias(feriasDoColaborador(entry.colaboradorId), mes, config.regraFerias);
+  const ferias = analisarFerias(feriasDoColaborador(entry.colaboradorId), mes);
   const deFerias = ferias.zera;
   if (deFerias) {
     calc.valorVA = 0;
     calc.valorVT = 0;
     avisos.push({ codigo: 'ferias', texto: ferias.cobreMes
       ? 'Férias cobrem o mês inteiro: V.R. e V.T. zerados'
-      : `Férias tocam ${ferias.diasCobertos} dia(s) do mês: V.R. e V.T. zerados pela regra de férias vigente (qualquer dia de férias zera o mês)` });
+      : `Férias tocam ${ferias.diasCobertos} dia(s) do mês: V.R. e V.T. zerados pela regra de férias (qualquer dia de férias no mês zera V.R./V.T. do mês)` });
   } else {
-    if (ferias.periodos.length) avisos.push({ codigo: 'ferias-parciais', texto: `Férias em ${ferias.diasCobertos} dia(s) do mês: V.R./V.T. calculados pelos dias informados (ajuste "Não úteis" se for o caso)` });
     if (colaborador.recebeVA === false) { calc.valorVA = 0; avisos.push({ codigo: 'nao-recebe-va', texto: 'Cadastro: não recebe V.R.' }); }
     if (colaborador.recebeVT === false) { calc.valorVT = 0; avisos.push({ codigo: 'nao-recebe-vt', texto: 'Cadastro: não recebe V.T.' }); }
   }
@@ -1349,7 +1374,7 @@ function calcularLinhaColaborador(entry, colaboradorBruto, configBruta, rotasMap
     valorDiarioVA: numeroSeguro(config.valorDiarioVA), valorDiarioVT: numeroSeguro(config.valorDiarioVT),
     rotaId: vinculoRota.rotaId, rotaNome: vinculoRota.rota ? vinculoRota.rota.nome : null,
     recebeVA: colaborador.recebeVA !== false, recebeVT: colaborador.recebeVT !== false,
-    valorPlanoSaude: numeroSeguro(colaborador.valorPlanoSaude), regraFerias: config.regraFerias,
+    valorPlanoSaude: numeroSeguro(colaborador.valorPlanoSaude),
   };
 
   if (vinculoRota.status === 'rota-inexistente') {
@@ -1364,7 +1389,11 @@ function calcularLinhaColaborador(entry, colaboradorBruto, configBruta, rotasMap
   }
   const faltando = ['diasNoMes', 'diasNaoUteis', 'diasHomeOffice'].filter(campo => !Number.isFinite(Number(entry[campo])) || entry[campo] === null || entry[campo] === undefined || entry[campo] === '');
   if (faltando.length) avisos.push({ codigo: 'campos-ausentes', texto: `Lançamento sem valor em: ${faltando.join(', ')} (tratado como 0)` });
-  if (legadoFaltasPendente(entry)) avisos.push({ codigo: 'legado-faltas', texto: `Total provisório: inclui desconto de ${numeroSeguro(entry.faltasAtestado)} dia(s) do campo antigo "Faltas/Atest." ainda não revisado` });
+  if (legadoFaltasPendente(entry)) {
+    avisos.push(legadoDescontaAgora(entry)
+      ? { codigo: 'legado-faltas', texto: `Total provisório: inclui desconto de ${numeroSeguro(entry.faltasAtestado)} dia(s) do campo antigo "Faltas/Atest." ainda não revisado` }
+      : { codigo: 'legado-ignorado', texto: `Campo antigo "Faltas/Atest." (${numeroSeguro(entry.faltasAtestado)}) sem revisão: não desconta porque "Dias de ausência" foi informado` });
+  }
 
   calc.avisos = avisos;
   return calc;
@@ -1395,12 +1424,21 @@ function semUndefined(v) {
 }
 
 // `c` = cadastro (bruto) do colaborador; `calc` = resultado de calcularLinhaColaborador.
+// A gravação leva TODOS os insumos que a tela e o .xlsx mostram (dias, frequência,
+// coparticipação, bônus, desconto de ausência e a decisão de revisão do campo antigo):
+// depois de gravada, nada disso é lido de novo do lançamento.
 function montarApuracao(l, c, calc, origem, agoraISO) {
+  const decisao = l.faltasAtestadoRevisao && l.faltasAtestadoRevisao.decisao ? l.faltasAtestadoRevisao.decisao : null;
   return semUndefined({
-    versao: 1, origem, gravadaEm: agoraISO,
+    versao: 2, origem, gravadaEm: agoraISO,
     nome: c ? c.nome : null, salarioBase: c ? numeroSeguro(c.salarioBase) : null,
     diasNoMes: numeroSeguro(l.diasNoMes), diasNaoUteis: numeroSeguro(l.diasNaoUteis), diasHomeOffice: numeroSeguro(l.diasHomeOffice),
     diasAusencia: diasAusenciaDescontados(l), coParticipacao: numeroSeguro(l.coParticipacao),
+    diasAusenciaDesconto: temDiasAusenciaInformado(l) ? numeroSeguro(l.diasAusenciaDesconto) : null,
+    faltasAtestado: numeroSeguro(l.faltasAtestado), faltasAtestadoDecisao: decisao,
+    faltasJustificadas: valorAssiduidade(l.faltasJustificadas), faltasInjustificadas: valorAssiduidade(l.faltasInjustificadas),
+    quantidadeAtestados: valorAssiduidade(l.quantidadeAtestados),
+    dependeDeRevisao: totalDependeDeRevisao(l),
     diasUteis: calc.diasUteis, valorVA: calc.valorVA, valorVT: calc.valorVT, totalFlash: calc.totalFlash, totalPlano: calc.totalPlano,
     bonus: calcularBonusAssiduidade(l),
     deFerias: !!calc.deFerias, ferias: calc.ferias || null,
@@ -1417,17 +1455,96 @@ function calcDaApuracao(a) {
     deFerias: !!a.deFerias, ferias: a.ferias || null, adicionalRotaDia: numeroSeguro(a.adicionalRotaDia),
     valorDiarioVTEfetivo: numeroSeguro(a.valorDiarioVT) + numeroSeguro(a.adicionalRotaDia),
     rota: { status: a.rotaStatus || 'sem-rota', rotaId: a.rotaId ?? null, rota: a.rotaNome ? { nome: a.rotaNome } : null, adicional: numeroSeguro(a.adicionalRotaDia) },
-    insumos: { valorDiarioVA: a.valorDiarioVA, valorDiarioVT: a.valorDiarioVT, rotaId: a.rotaId ?? null, rotaNome: a.rotaNome ?? null, recebeVA: a.recebeVA, recebeVT: a.recebeVT, valorPlanoSaude: a.valorPlanoSaude, regraFerias: a.regraFerias },
+    insumos: { valorDiarioVA: a.valorDiarioVA, valorDiarioVT: a.valorDiarioVT, rotaId: a.rotaId ?? null, rotaNome: a.rotaNome ?? null, recebeVA: a.recebeVA, recebeVT: a.recebeVT, valorPlanoSaude: a.valorPlanoSaude },
     avisos: Array.isArray(a.avisos) ? a.avisos : [],
   };
 }
 
-// Fonte única das linhas de apuração para tela, Histórico, Dashboard e .xlsx.
-function linhaApurada(l, colaborador, config, rotasMap) {
-  if (apuracaoValida(l.apuracao)) {
-    return { calc: calcDaApuracao(l.apuracao), congelada: true, origem: l.apuracao.origem || 'fechamento', apuracao: l.apuracao };
+// Recalcula uma linha GRAVADA a partir dos INSUMOS PRESERVADOS na apuração (valores diários,
+// adicional da rota, elegibilidade, plano, resultado da regra de férias), trocando só o que a
+// revisão alterou nos dados da linha (`l`, já com a edição). Assim, revisar UM campo não
+// reprecifica a linha inteira com o cadastro, os parâmetros ou as férias de hoje.
+// (O recálculo com os dados vigentes é uma ação separada e explícita: "Recalcular esta competência".)
+function calcularComInsumosPreservados(l, a) {
+  const adicional = numeroSeguro(a.adicionalRotaDia);
+  const calc = calcMonthlyEntry({
+    diasNoMes: l.diasNoMes, diasNaoUteis: l.diasNaoUteis, diasHomeOffice: l.diasHomeOffice,
+    diasAusencia: diasAusenciaDescontados(l), coParticipacao: l.coParticipacao,
+    valorPlanoSaude: a.valorPlanoSaude, valorDiarioVA: a.valorDiarioVA, valorDiarioVT: numeroSeguro(a.valorDiarioVT) + adicional,
+  });
+  const deFerias = !!a.deFerias;
+  if (deFerias) { calc.valorVA = 0; calc.valorVT = 0; }
+  else {
+    if (a.recebeVA === false) calc.valorVA = 0;
+    if (a.recebeVT === false) calc.valorVT = 0;
   }
-  return { calc: colaborador ? calcularLinhaColaborador(l, colaborador, config, rotasMap) : null, congelada: false, origem: null, apuracao: null };
+  calc.totalFlash = round2(calc.valorVA + calc.valorVT);
+  const preservado = calcDaApuracao(a);
+  const avisos = preservado.avisos.filter(x => !['legado-faltas', 'legado-ignorado', 'dias-uteis'].includes(x.codigo));
+  if (!deFerias && calc.diasUteis <= 0) avisos.push({ codigo: 'dias-uteis', texto: 'Dias úteis zerados ou negativos: confira Mês, Não úteis e faltas' });
+  if (legadoFaltasPendente(l)) {
+    avisos.push(legadoDescontaAgora(l)
+      ? { codigo: 'legado-faltas', texto: `Total provisório: inclui desconto de ${numeroSeguro(l.faltasAtestado)} dia(s) do campo antigo "Faltas/Atest." ainda não revisado` }
+      : { codigo: 'legado-ignorado', texto: `Campo antigo "Faltas/Atest." (${numeroSeguro(l.faltasAtestado)}) sem revisão: não desconta porque "Dias de ausência" foi informado` });
+  }
+  return { ...calc, deFerias, ferias: preservado.ferias, rota: preservado.rota, adicionalRotaDia: adicional, valorDiarioVTEfetivo: numeroSeguro(a.valorDiarioVT) + adicional, insumos: preservado.insumos, avisos };
+}
+
+// Apuração revisada de uma linha gravada (edição de um campo ou decisão): parte dos insumos
+// preservados e mantém a identidade do registro original (nome e salário da época).
+function apuracaoRevisadaPreservando(l, c, anterior, agoraISO) {
+  const nova = montarApuracao(l, c || null, calcularComInsumosPreservados(l, anterior), 'revisada', agoraISO);
+  if (anterior && anterior.nome != null) nova.nome = anterior.nome;
+  if (anterior && anterior.salarioBase != null) nova.salarioBase = anterior.salarioBase;
+  return nova;
+}
+
+// Insumos do lançamento A EXIBIR (tela, .xlsx, revisão): numa linha gravada vêm TODOS da
+// apuração preservada -- alterar o documento do lançamento "por fora" não muda nada aqui.
+// Uma apuração antiga sem algum campo (versao 1) cai no lançamento, campo a campo.
+function lancamentoParaExibicao(l) {
+  if (!apuracaoValida(l.apuracao)) return l;
+  const a = l.apuracao;
+  const de = (chave, padrao) => (Object.prototype.hasOwnProperty.call(a, chave) ? a[chave] : padrao);
+  return {
+    ...l,
+    diasNoMes: de('diasNoMes', l.diasNoMes), diasNaoUteis: de('diasNaoUteis', l.diasNaoUteis),
+    diasHomeOffice: de('diasHomeOffice', l.diasHomeOffice), coParticipacao: de('coParticipacao', l.coParticipacao),
+    faltasJustificadas: de('faltasJustificadas', l.faltasJustificadas), faltasInjustificadas: de('faltasInjustificadas', l.faltasInjustificadas),
+    quantidadeAtestados: de('quantidadeAtestados', l.quantidadeAtestados),
+    diasAusenciaDesconto: de('diasAusenciaDesconto', l.diasAusenciaDesconto),
+    faltasAtestado: de('faltasAtestado', l.faltasAtestado),
+    faltasAtestadoRevisao: Object.prototype.hasOwnProperty.call(a, 'faltasAtestadoDecisao')
+      ? (a.faltasAtestadoDecisao ? { decisao: a.faltasAtestadoDecisao } : null) : l.faltasAtestadoRevisao,
+  };
+}
+
+// Bônus da linha: gravada = o da apuração; aberta = calculado agora.
+function bonusDaLinha(l) {
+  if (apuracaoValida(l.apuracao) && Object.prototype.hasOwnProperty.call(l.apuracao, 'bonus')) return l.apuracao.bonus;
+  return calcularBonusAssiduidade(lancamentoParaExibicao(l));
+}
+
+// Dias de ausência efetivamente descontados na linha (gravada = o valor gravado).
+function diasAusenciaDaLinha(l) {
+  if (apuracaoValida(l.apuracao) && Object.prototype.hasOwnProperty.call(l.apuracao, 'diasAusencia')) return numeroSeguro(l.apuracao.diasAusencia);
+  return diasAusenciaDescontados(l);
+}
+
+// O total da linha ainda depende da revisão do campo antigo? (gravada = o que foi gravado)
+function linhaDependeDeRevisao(l) {
+  if (apuracaoValida(l.apuracao) && Object.prototype.hasOwnProperty.call(l.apuracao, 'dependeDeRevisao')) return !!l.apuracao.dependeDeRevisao;
+  return totalDependeDeRevisao(l);
+}
+
+// Fonte única das linhas de apuração para tela, Histórico, Dashboard e .xlsx.
+// `lancamento` = insumos a exibir (da apuração, se gravada); `bonus` idem.
+function linhaApurada(l, colaborador, config, rotasMap) {
+  const lancamento = lancamentoParaExibicao(l);
+  if (apuracaoValida(l.apuracao)) {
+    return { calc: calcDaApuracao(l.apuracao), congelada: true, origem: l.apuracao.origem || 'fechamento', apuracao: l.apuracao, lancamento, bonus: bonusDaLinha(l) };
+  }
+  return { calc: colaborador ? calcularLinhaColaborador(l, colaborador, config, rotasMap) : null, congelada: false, origem: null, apuracao: null, lancamento, bonus: bonusDaLinha(l) };
 }
 
 // Dados de cadastro a EXIBIR: se a linha está gravada, valem os da gravação (o
@@ -1493,33 +1610,39 @@ function resumirPorMes(lancamentos, colaboradores, config, rotasMap) {
 }
 
 // Monta cabeçalho + linhas da exportação .xlsx. `itens` = [{ l, c, calc, congelada, origem }]
-// (c já é o cadastro a exibir; calc vem de linhaApurada). Competências até 2026-10
-// mantêm o layout antigo (com "FALTAS / ATESTADO"); a partir de 2026-11 a coluna
-// antiga sai e entram os campos de frequência, o bônus e as observações. A última
+// (c já é o cadastro a exibir; calc vem de linhaApurada). A coluna ambígua
+// "FALTAS / ATESTADO" saiu: entra "DIAS DE AUSÊNCIA (DESCONTO V.R./V.T.)", com os dias
+// efetivamente descontados. A partir de 2026-11 entram também a frequência, o bônus e as
+// observações. Em linhas gravadas TUDO (dias, frequência, coparticipação, bônus, dias de
+// ausência) sai da apuração preservada -- o lançamento atual não é consultado. A última
 // coluna diz de onde vieram os valores (calculada, gravada, reconstruída...).
 function montarPlanilhaMes(mesReferencia, itens) {
   const novo = mesReferencia >= MES_INICIO_ASSIDUIDADE;
-  const origemTexto = ({ congelada, origem }) => (congelada ? `Apuração ${ROTULO_ORIGEM[origem] || origem}` : 'Calculada com as vigências da competência (ainda não gravada)');
+  const origemTexto = ({ l }) => (apuracaoValida(l.apuracao)
+    ? `Apuração ${ROTULO_ORIGEM[l.apuracao.origem || 'fechamento'] || l.apuracao.origem}`
+    : 'Calculada com as vigências da competência (ainda não gravada)');
+  const exib = item => lancamentoParaExibicao(item.l);
   const colunas = [
     ['COLABORADOR', ({ c }) => c.nome],
     ['SAL. BASE', ({ c }) => c.salarioBase],
-    ['MÊS', ({ l }) => l.diasNoMes],
-    ['NÃO ÚTEIS', ({ l }) => l.diasNaoUteis],
-    ['HOME', ({ l }) => l.diasHomeOffice],
+    ['MÊS', item => exib(item).diasNoMes],
+    ['NÃO ÚTEIS', item => exib(item).diasNaoUteis],
+    ['HOME', item => exib(item).diasHomeOffice],
+    ['DIAS DE AUSÊNCIA (DESCONTO V.R./V.T.)', ({ l }) => diasAusenciaDaLinha(l)],
     ...(novo
       ? [
-          ['FALTAS JUSTIFICADAS (DIAS)', ({ l }) => valorAssiduidade(l.faltasJustificadas) ?? ''],
-          ['FALTAS INJUSTIFICADAS (DIAS)', ({ l }) => valorAssiduidade(l.faltasInjustificadas) ?? ''],
-          ['ATESTADOS (QTD.)', ({ l }) => valorAssiduidade(l.quantidadeAtestados) ?? ''],
-          ['BÔNUS APURADO', ({ l }) => calcularBonusAssiduidade(l) ?? 'Pendente'],
+          ['FALTAS JUSTIFICADAS (DIAS)', item => valorAssiduidade(exib(item).faltasJustificadas) ?? ''],
+          ['FALTAS INJUSTIFICADAS (DIAS)', item => valorAssiduidade(exib(item).faltasInjustificadas) ?? ''],
+          ['ATESTADOS (QTD.)', item => valorAssiduidade(exib(item).quantidadeAtestados) ?? ''],
+          ['BÔNUS APURADO', ({ l }) => bonusDaLinha(l) ?? 'Pendente'],
         ]
-      : [['FALTAS / ATESTADO', ({ l }) => l.faltasAtestado]]),
+      : []),
     ['DIAS ÚTEIS', ({ calc }) => calc.diasUteis],
     ['V.R.', ({ calc }) => calc.valorVA],
     ['V.T.', ({ calc }) => calc.valorVT],
     ['FLASH', ({ calc }) => calc.totalFlash],
     ['P. SAÚDE', ({ c }) => c.valorPlanoSaude],
-    ['CO-PART.', ({ l }) => l.coParticipacao],
+    ['CO-PART.', item => exib(item).coParticipacao],
     ['TT PLANO', ({ calc }) => calc.totalPlano],
     ...(novo ? [['OBSERVAÇÕES', ({ calc }) => calc.avisos.map(a => a.texto).join(' | ')]] : []),
     ['APURAÇÃO', origemTexto],
@@ -1529,7 +1652,7 @@ function montarPlanilhaMes(mesReferencia, itens) {
   const totais = {
     'FLASH': round2(itens.reduce((s, { calc }) => s + calc.totalFlash, 0)),
     'TT PLANO': round2(itens.reduce((s, { calc }) => s + calc.totalPlano, 0)),
-    'BÔNUS APURADO': itens.reduce((s, { l }) => s + (calcularBonusAssiduidade(l) ?? 0), 0),
+    'BÔNUS APURADO': itens.reduce((s, { l }) => s + (bonusDaLinha(l) ?? 0), 0),
   };
   rows.push(header.map((nome, i) => (i === 0 ? 'TOTAL' : (nome in totais ? totais[nome] : ''))));
   return { header, rows };
@@ -2423,16 +2546,11 @@ async function registrarRetornoColaborador(id) {
 }
 
 // ── Parâmetros ──────────────────────────────────────────────────
-// Valores que entram no cálculo (V.R., V.T. e a regra de férias) NUNCA são
+// Valores que entram no cálculo (V.R. e V.T.) NUNCA são
 // sobrescritos: cada alteração vira uma vigência que começa numa competência
 // (atual ou futura) e só vale dali em diante. Os campos que não entram no
 // cálculo (alertas etc.) seguem gravados direto.
 let configTemBase = false; // o documento já tem valor-base de V.R./V.T.?
-
-const ROTULO_REGRA_FERIAS = {
-  'qualquer-sobreposicao': 'qualquer dia de férias zera V.R./V.T. do mês inteiro',
-  'mes-inteiro': 'só zera se as férias cobrirem o mês inteiro',
-};
 
 // Preenche o <select> de início de vigência: competência atual (padrão) e as próximas.
 function preencherSelectVigencia(selectId) {
@@ -2445,11 +2563,10 @@ function preencherSelectVigencia(selectId) {
 
 function renderVigenciasParametros() {
   const ul = document.getElementById('lista-vigencias-parametros');
-  const itens = [`Valor-base (vale antes da primeira vigência): V.R. ${formatBRL(numeroSeguro(config.valorDiarioVA))} · V.T. ${formatBRL(numeroSeguro(config.valorDiarioVT))} · férias: ${ROTULO_REGRA_FERIAS[REGRA_FERIAS_PADRAO]}`];
-  for (const v of listarVigencias(config, ['valorDiarioVA', 'valorDiarioVT', 'regraFerias'])) {
-    const rotulo = { valorDiarioVA: 'V.R. diário', valorDiarioVT: 'V.T. diário', regraFerias: 'Regra de férias' }[v.chave];
-    const valor = v.chave === 'regraFerias' ? (ROTULO_REGRA_FERIAS[v.valor] || v.valor) : formatBRL(numeroSeguro(v.valor));
-    itens.push(`A partir de ${formatCompetencia(v.inicio)} — ${rotulo}: ${valor}`);
+  const itens = [`Valor-base (vale antes da primeira vigência): V.R. ${formatBRL(numeroSeguro(config.valorDiarioVA))} · V.T. ${formatBRL(numeroSeguro(config.valorDiarioVT))}`];
+  for (const v of listarVigencias(config, ['valorDiarioVA', 'valorDiarioVT'])) {
+    const rotulo = { valorDiarioVA: 'V.R. diário', valorDiarioVT: 'V.T. diário' }[v.chave];
+    itens.push(`A partir de ${formatCompetencia(v.inicio)} — ${rotulo}: ${formatBRL(numeroSeguro(v.valor))}`);
   }
   ul.replaceChildren(...itens.map(t => criarEl('li', t)));
 }
@@ -2464,7 +2581,6 @@ function escutarConfig() {
       const vigente = configNoMes(config, competenciaAtual()); // o que vale na competência atual
       document.getElementById('input-va').value = vigente.valorDiarioVA;
       document.getElementById('input-vt').value = vigente.valorDiarioVT;
-      document.getElementById('select-regra-ferias').value = vigente.regraFerias;
       preencherSelectVigencia('select-vigencia-parametros');
       renderVigenciasParametros();
       document.getElementById('input-dias-alerta-ferias').value = config.diasAlertaFerias;
@@ -2487,7 +2603,6 @@ async function salvarConfig() {
   const novos = {
     valorDiarioVA: Number(document.getElementById('input-va').value || 0),
     valorDiarioVT: Number(document.getElementById('input-vt').value || 0),
-    regraFerias: document.getElementById('select-regra-ferias').value,
   };
   const payload = {
     diasAlertaFerias: Number(document.getElementById('input-dias-alerta-ferias').value || 360),
@@ -2500,13 +2615,12 @@ async function salvarConfig() {
     // primeira configuração: ainda não há passado a proteger, então grava o valor-base
     payload.valorDiarioVA = novos.valorDiarioVA;
     payload.valorDiarioVT = novos.valorDiarioVT;
-    if (novos.regraFerias !== REGRA_FERIAS_PADRAO) alterados.regraFerias = novos.regraFerias;
   } else {
     const noInicio = configNoMes(config, inicio);
-    for (const k of ['valorDiarioVA', 'valorDiarioVT', 'regraFerias']) if (novos[k] !== noInicio[k]) alterados[k] = novos[k];
+    for (const k of ['valorDiarioVA', 'valorDiarioVT']) if (novos[k] !== noInicio[k]) alterados[k] = novos[k];
   }
   if (Object.keys(alterados).length) {
-    const partes = Object.entries(alterados).map(([k, v]) => k === 'regraFerias' ? `férias: ${ROTULO_REGRA_FERIAS[v]}` : `${k === 'valorDiarioVA' ? 'V.R.' : 'V.T.'} diário ${formatBRL(v)}`);
+    const partes = Object.entries(alterados).map(([k, v]) => `${k === 'valorDiarioVA' ? 'V.R.' : 'V.T.'} diário ${formatBRL(v)}`);
     if (!confirm(`Aplicar a partir de ${formatCompetencia(inicio)}: ${partes.join('; ')}.\n\nAs competências anteriores a ${formatCompetencia(inicio)} NÃO mudam.`)) return;
     Object.assign(payload, montarPatchVigencia(inicio, alterados, agoraISO()));
   }
@@ -2802,7 +2916,8 @@ function escutarLancamentosDoMes() {
   const q = query(collection(db, 'lancamentos'), where('mesReferencia', '==', mesAtual));
   unsubLancamentos = onSnapshot(q, snap => {
     lancamentosDoMes.clear();
-    snap.forEach(d => lancamentosDoMes.set(d.data().colaboradorId, { id: d.id, ...d.data() }));
+    persistidoDoMes.clear();
+    snap.forEach(d => { lancamentosDoMes.set(d.data().colaboradorId, { id: d.id, ...d.data() }); persistidoDoMes.set(d.id, { id: d.id, ...d.data() }); });
     renderLancamentoTable();
     renderSelectAddColaborador();
   });
@@ -2868,15 +2983,23 @@ function exibirBonusAssiduidade(lancamento) {
   return bonus === null ? 'Pendente' : formatBRL(bonus);
 }
 
+// Bônus a mostrar numa linha: gravada = o da apuração preservada; aberta = calculado agora.
+function exibirBonus(l) {
+  if (l.mesReferencia < MES_INICIO_ASSIDUIDADE) return '—';
+  if (!apuracaoValida(l.apuracao)) return exibirBonusAssiduidade(l);
+  const b = bonusDaLinha(l);
+  return b === null ? 'Pendente' : formatBRL(b);
+}
+
 function htmlSeguro(v) {
   return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-const AVISOS_DE_ERRO = new Set(['rota-inexistente', 'rota-valor-invalido', 'dias-uteis', 'campos-ausentes', 'param-va', 'param-vt', 'legado-faltas']);
+const AVISOS_DE_ERRO = new Set(['rota-inexistente', 'rota-valor-invalido', 'dias-uteis', 'campos-ausentes', 'param-va', 'param-vt', 'legado-faltas', 'legado-ignorado']);
 
 // Texto do aviso; para férias acrescenta os períodos que tocam o mês.
 function textoAviso(aviso, calc) {
-  if ((aviso.codigo === 'ferias' || aviso.codigo === 'ferias-parciais') && calc && calc.ferias && calc.ferias.periodos.length) {
+  if (aviso.codigo === 'ferias' && calc && calc.ferias && calc.ferias.periodos.length) {
     const periodos = calc.ferias.periodos.map(p => `${formatarDataBR(p.inicio)} a ${formatarDataBR(p.fim)}`).join('; ');
     return `${aviso.texto} (${periodos})`;
   }
@@ -2928,11 +3051,17 @@ function linhasDoMes() {
 }
 const linhasGravadasDoMes = () => Array.from(lancamentosDoMes.values()).filter(l => apuracaoValida(l.apuracao));
 
-// Apuração nova de uma linha numa revisão: valores recalculados com as vigências da
-// competência; a identidade do registro original (nome/salário) é mantida.
+// Revisão de UM campo (ou decisão): a apuração nova parte dos insumos PRESERVADOS (valores
+// diários, adicional, elegibilidade, plano, resultado de férias) e só troca o que foi editado.
+// Funciona mesmo que o colaborador tenha sido removido; a identidade do registro (nome/salário) é mantida.
 function apuracaoRevisada(l, c, anterior) {
-  const calc = calcularLinhaColaborador(l, c, config, rotasMap);
-  const nova = montarApuracao(l, c, calc, 'revisada', agoraISO());
+  return apuracaoRevisadaPreservando(l, c, anterior, agoraISO());
+}
+
+// Recálculo EXPLÍCITO ("Recalcular esta competência"): usa os dados vigentes da competência
+// (cadastro, rotas, parâmetros e férias de agora) e registra as diferenças. Ação separada da edição de campo.
+function apuracaoRecalculada(l, c, anterior) {
+  const nova = montarApuracao(l, c, calcularLinhaColaborador(l, c, config, rotasMap), 'revisada', agoraISO());
   if (anterior && anterior.nome != null) nova.nome = anterior.nome;
   if (anterior && anterior.salarioBase != null) nova.salarioBase = anterior.salarioBase;
   return nova;
@@ -2940,15 +3069,22 @@ function apuracaoRevisada(l, c, anterior) {
 
 // Grava UM campo do lançamento. Competência gravada só aceita a gravação dentro de
 // uma revisão explícita (com motivo), e então regrava a apuração e registra o log.
+// Documento do lançamento como está PERSISTIDO (a digitação mexe no objeto em memória).
+const persistidoDoMes = new Map(); // id do lançamento -> dados do último snapshot
+const lancamentoPersistido = l => persistidoDoMes.get(l.id) || l;
+const valorPersistidoExibido = (l, campo) => lancamentoParaExibicao(lancamentoPersistido(l))[campo];
+
 async function gravarCampoLancamento(l, campo, valor) {
   const ref = doc(db, 'lancamentos', l.id);
   const base = { mesReferencia: l.mesReferencia, colaboradorId: l.colaboradorId, [campo]: valor };
-  if (!apuracaoValida(l.apuracao)) { await setDoc(ref, base, { merge: true }); return; }
+  const persistido = lancamentoPersistido(l);
+  if (!apuracaoValida(persistido.apuracao)) { await setDoc(ref, base, { merge: true }); return; }
   if (!mesEmRevisao(l.mesReferencia)) throw new Error('Competência com apuração gravada: use "Revisar competência" para alterar.');
   const c = colaboradoresMap.get(l.colaboradorId);
-  if (!c) throw new Error('Colaborador removido: esta linha não pode ser recalculada.');
-  const nova = apuracaoRevisada({ ...l, [campo]: valor }, c, l.apuracao);
-  const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo, de: l[campo], para: valor, antes: l.apuracao, depois: nova, agoraISO: agoraISO() });
+  // a revisão parte dos insumos PRESERVADOS (não do documento nem do cadastro de hoje)
+  const exibido = lancamentoParaExibicao(persistido);
+  const nova = apuracaoRevisada({ ...exibido, [campo]: valor }, c, persistido.apuracao);
+  const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo, de: exibido[campo], para: valor, antes: persistido.apuracao, depois: nova, agoraISO: agoraISO() });
   await setDoc(ref, { ...base, apuracao: nova, revisoes: { [chaveRevisao()]: registro } }, { merge: true });
 }
 
@@ -2974,7 +3110,7 @@ async function gravarApuracaoDoMes() {
     ? '\n\nATENÇÃO: esta competência é anterior à atual e não tem registro original. A gravação será marcada como "reconstruída" (recalculada com os valores vigentes naquela competência) e NÃO é o registro do que foi pago na época.'
     : '';
   const faltam = plano.naoReconstruiveis.length ? `\n${plano.naoReconstruiveis.length} linha(s) de colaborador removido não podem ser gravadas.` : '';
-  const provisorios = Array.from(lancamentosDoMes.values()).filter(legadoFaltasPendente).length;
+  const provisorios = Array.from(lancamentosDoMes.values()).filter(linhaDependeDeRevisao).length;
   const provisorio = provisorios
     ? `\n\nATENÇÃO: ${provisorios} lançamento(s) ainda têm "Faltas/Atest." antigo SEM revisão; os totais gravados serão provisórios e só poderão ser corrigidos por uma revisão da competência. Considere revisar antes de fechar.`
     : '';
@@ -2999,15 +3135,16 @@ async function recalcularCompetenciaRevisao() {
   for (const l of linhasGravadasDoMes()) {
     const c = colaboradoresMap.get(l.colaboradorId);
     if (!c) continue;
-    const nova = apuracaoRevisada(l, c, l.apuracao);
-    const dif = diferencaApuracao(l.apuracao, nova);
+    const persistido = lancamentoPersistido(l);
+    const nova = apuracaoRecalculada(lancamentoParaExibicao(persistido), c, persistido.apuracao); // dados vigentes da competência (ação explícita)
+    const dif = diferencaApuracao(persistido.apuracao, nova);
     if (dif.length) mudancas.push({ l, nova });
   }
   if (!mudancas.length) { alert('Recalculando com as vigências desta competência, nenhum valor muda.'); return; }
   if (!confirm(`${mudancas.length} linha(s) mudariam de valor. Gravar a revisão com o motivo "${revisaoAtiva.motivo}"?`)) return;
   const batch = writeBatch(db);
   for (const { l, nova } of mudancas) {
-    const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo: 'recalculo', antes: l.apuracao, depois: nova, agoraISO: agoraISO() });
+    const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo: 'recalculo', antes: lancamentoPersistido(l).apuracao, depois: nova, agoraISO: agoraISO() });
     batch.set(doc(db, 'lancamentos', l.id), { apuracao: nova, revisoes: { [chaveRevisao()]: registro } }, { merge: true });
   }
   await batch.commit();
@@ -3018,12 +3155,13 @@ async function recalcularCompetenciaRevisao() {
 async function gravarRevisaoLegado(l, classificacao, revisao) {
   const ref = doc(db, 'lancamentos', l.id);
   const base = { mesReferencia: l.mesReferencia, colaboradorId: l.colaboradorId, ...classificacao, faltasAtestadoRevisao: revisao };
-  if (!apuracaoValida(l.apuracao)) { await setDoc(ref, base, { merge: true }); return; }
+  const persistido = lancamentoPersistido(l);
+  if (!apuracaoValida(persistido.apuracao)) { await setDoc(ref, base, { merge: true }); return; }
   if (!mesEmRevisao(l.mesReferencia)) throw new Error('Competência com apuração gravada: use "Revisar competência".');
   const c = colaboradoresMap.get(l.colaboradorId);
-  if (!c) throw new Error('Colaborador removido: esta linha não pode ser recalculada.');
-  const nova = apuracaoRevisada({ ...l, ...classificacao, faltasAtestadoRevisao: revisao }, c, l.apuracao);
-  const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo: 'faltasAtestadoRevisao', de: l.faltasAtestado, para: revisao.decisao, antes: l.apuracao, depois: nova, agoraISO: agoraISO() });
+  const exibido = lancamentoParaExibicao(persistido);
+  const nova = apuracaoRevisada({ ...exibido, ...classificacao, faltasAtestadoRevisao: revisao }, c, persistido.apuracao);
+  const registro = montarRegistroRevisao({ motivo: revisaoAtiva.motivo, campo: 'faltasAtestadoRevisao', de: exibido.faltasAtestado, para: revisao.decisao, antes: persistido.apuracao, depois: nova, agoraISO: agoraISO() });
   await setDoc(ref, { ...base, apuracao: nova, revisoes: { [chaveRevisao()]: registro } }, { merge: true });
 }
 
@@ -3036,7 +3174,7 @@ function renderFaixaCompetencia(linhas) {
   const hoje = competenciaAtual();
   const gravadas = linhas.filter(({ l }) => apuracaoValida(l.apuracao));
   const abertas = linhas.length - gravadas.length;
-  const provisorias = linhas.filter(({ l }) => legadoFaltasPendente(l));
+  const provisorias = linhas.filter(({ l }) => linhaDependeDeRevisao(l));
   const partes = [];
   let classe = 'faixa-info';
 
@@ -3051,7 +3189,7 @@ function renderFaixaCompetencia(linhas) {
     else { partes.push(`Competência anterior SEM apuração gravada em ${abertas} linha(s): calculadas com os valores vigentes naquela competência (não com os de hoje). Grave a apuração para protegê-la.`); classe = 'faixa-alerta'; }
   }
   if (provisorias.length) {
-    const dias = provisorias.reduce((s, { l }) => s + numeroSeguro(l.faltasAtestado), 0);
+    const dias = provisorias.reduce((s, { l }) => s + diasAusenciaDaLinha(l), 0);
     partes.push(`TOTAIS PROVISÓRIOS: ${provisorias.length} lançamento(s) ainda trazem "Faltas/Atest." antigo sem revisão (${dias} dia(s) descontados de V.R./V.T. pela regra validada). Os totais dependem dessa revisão — veja a Conferência abaixo.`);
     classe = 'faixa-alerta';
   }
@@ -3092,11 +3230,14 @@ function secaoConferencia(titulo, nota, itens) {
   return caixa;
 }
 
-function itemRevisaoLegado(l, nome) {
+function itemRevisaoLegado(lAtual, nome) {
+  const l = lancamentoParaExibicao(lAtual); // numa linha gravada, o que está preservado
   const n = numeroSeguro(l.faltasAtestado);
   const li = criarEl('li');
   li.style.display = 'block';
-  li.appendChild(criarEl('div', `${nome} — "Faltas/Atest." antigo: ${n}. Hoje desconta ${n} dia(s) de V.R./V.T. (regra validada) e o total desta linha é provisório até a revisão.`));
+  li.appendChild(criarEl('div', temDiasAusenciaInformado(l)
+    ? `${nome} — "Faltas/Atest." antigo: ${n}. Está ignorado porque "Dias de ausência" foi informado (${numeroSeguro(l.diasAusenciaDesconto)}); registre a decisão para não ficar pendente.`
+    : `${nome} — "Faltas/Atest." antigo: ${n}. Hoje desconta ${n} dia(s) de V.R./V.T. (regra validada) e o total desta linha é provisório até a revisão.`));
   const travada = apuracaoValida(l.apuracao) && !mesEmRevisao(l.mesReferencia);
   const linha = criarEl('div');
   linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px';
@@ -3151,7 +3292,7 @@ function renderConferenciaMes(linhas, calculos = new Map()) {
     const nome = cx.nome;
     const codigos = new Set(calc.avisos.map(a => a.codigo));
 
-    if (legadoFaltasPendente(l)) itensLegado.push(itemRevisaoLegado(l, nome));
+    if (legadoFaltasPendente(lancamentoParaExibicao(l))) itensLegado.push(itemRevisaoLegado(l, nome));
 
     if (!apuracaoValida(l.apuracao) && c && calc.rota.status === 'rota-inexistente') {
       const li = criarEl('li');
@@ -3208,7 +3349,7 @@ function renderConferenciaMes(linhas, calculos = new Map()) {
     (itensZerados.length ? ` · ${itensZerados.length} com V.R./V.T. zerado (com motivo)` : '');
   const partes = [];
   if (itensLegado.length) partes.push(secaoConferencia('Faltas/Atest. antigo a revisar',
-    'Valores digitados na antiga coluna "Faltas/Atest.". Pela regra validada eles continuam descontando V.R./V.T. e não viram "Atestados (qtd.)" nem dias de falta sozinhos (são grandezas diferentes). Classifique nos campos corretos e escolha se o desconto continua ou é removido; a escolha fica registrada e o valor original continua gravado.', itensLegado));
+    'Valores digitados na antiga coluna "Faltas/Atest.". Pela regra validada eles continuam descontando V.R./V.T. enquanto "Dias de ausência" não for informado, e não viram "Atestados (qtd.)" nem dias de falta sozinhos (são grandezas diferentes). Classifique nos campos corretos e escolha se o desconto continua ou é removido; a escolha fica registrada e o valor original continua gravado.', itensLegado));
   if (itensRota.length) partes.push(secaoConferencia('Rota intermunicipal com problema',
     'O V.T. destes colaboradores está sendo calculado sem o adicional da rota. A correção vale a partir da competência indicada e não altera competências anteriores.', itensRota));
   if (itensDados.length) partes.push(secaoConferencia('Dados do lançamento', null, itensDados));
@@ -3226,7 +3367,7 @@ function renderLancamentoTable() {
   const linhas = linhasDoMes();
 
   if (linhas.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="17" class="empty-msg">Nenhum colaborador lançado neste mês ainda.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="18" class="empty-msg">Nenhum colaborador lançado neste mês ainda.</td></tr>';
     document.getElementById('total-flash').textContent = formatBRL(0);
     document.getElementById('total-plano').textContent = formatBRL(0);
     renderFaixaCompetencia([]);
@@ -3239,6 +3380,7 @@ function renderLancamentoTable() {
   tbody.innerHTML = linhas.map(({ l, c, cx }) => {
     const ap = linhaApurada(l, c, config, rotasMap);
     const calc = ap.calc;
+    const lx = ap.lancamento; // insumos a exibir: numa linha gravada vêm da apuração, nunca do lançamento atual
     // Enquanto rotas/parâmetros não chegaram do Firestore, não acusa problema neles (linha ao vivo).
     if (!ap.congelada) {
       if (!rotasCarregadas) {
@@ -3256,28 +3398,30 @@ function renderLancamentoTable() {
       .map(a => `<span class="aviso-linha${AVISOS_DE_ERRO.has(a.codigo) ? ' erro' : ''}">⚠ ${htmlSeguro(textoAviso(a, calc))}</span>`).join('');
     const selo = ap.congelada ? `<span class="aviso-linha" style="color:inherit">${seloOrigem(ap.origem)}</span>` : '';
     const legadoMes = l.mesReferencia < MES_INICIO_ASSIDUIDADE;
-    const diasAusencia = ap.congelada ? numeroSeguro(ap.apuracao.diasAusencia) : diasAusenciaDescontados(l);
+    const diasAusencia = diasAusenciaDaLinha(l);
+    const usaLegado = !temDiasAusenciaInformado(lx) && legadoDescontaAgora(lx);
     const detalheDias = diasAusencia > 0
-      ? `<span class="sub-info">−${diasAusencia} dia(s) de "Faltas/Atest." (campo antigo${legadoFaltasPendente(l) ? ', a revisar' : ''})</span>` : '';
+      ? `<span class="sub-info">−${diasAusencia} dia(s) de ausência (${usaLegado ? `campo antigo "Faltas/Atest."${linhaDependeDeRevisao(l) ? ', a revisar' : ''}` : 'informados'})</span>` : '';
     const detalheRota = calc.rota.status === 'ok' && !calc.deFerias && calc.insumos.recebeVT !== false
       ? `<span class="sub-info">rota ${htmlSeguro(calc.rota.rota.nome)}: +${formatBRL(calc.adicionalRotaDia)}/dia</span>` : '';
     return `
       <tr data-row-id="${l.colaboradorId}"${ap.congelada ? ' class="linha-gravada"' : ''}>
         <td><input type="checkbox" data-select-id="${l.colaboradorId}" ${selecionadosMes.has(l.colaboradorId) ? 'checked' : ''}></td>
         <td>${htmlSeguro(cx.nome)}${selo}${avisosHtml}</td>
-        <td><input type="number" min="0" class="num-input" data-field="diasNoMes" value="${l.diasNoMes}"${dis}></td>
-        <td><input type="number" min="0" class="num-input" data-field="diasNaoUteis" value="${l.diasNaoUteis}"${dis}></td>
-        <td><input type="number" min="0" class="num-input" data-field="diasHomeOffice" value="${l.diasHomeOffice}"${dis}></td>
+        <td><input type="number" min="0" class="num-input" data-field="diasNoMes" value="${lx.diasNoMes}"${dis}></td>
+        <td><input type="number" min="0" class="num-input" data-field="diasNaoUteis" value="${lx.diasNaoUteis}"${dis}></td>
+        <td><input type="number" min="0" class="num-input" data-field="diasHomeOffice" value="${lx.diasHomeOffice}"${dis}></td>
+        <td><input type="number" min="0" step="1" class="num-input" data-field="diasAusenciaDesconto" aria-label="Dias de ausência (desconto V.R./V.T.)" title="Dias descontados de V.R./V.T." value="${temDiasAusenciaInformado(lx) ? lx.diasAusenciaDesconto : ''}" placeholder="${usaLegado ? numeroSeguro(lx.faltasAtestado) : '0'}"${dis}></td>
         ${camposAssiduidade.map(([campo, rotulo]) => legadoMes
           ? '<td>—</td>'
-          : `<td><input type="number" min="0" step="1" class="num-input" data-assiduidade="${campo}" aria-label="${rotulo}" value="${valorAssiduidade(l[campo]) ?? ''}"${dis}></td>`).join('')}
-        <td><strong data-bonus aria-live="polite">${exibirBonusAssiduidade(l)}</strong></td>
+          : `<td><input type="number" min="0" step="1" class="num-input" data-assiduidade="${campo}" aria-label="${rotulo}" value="${valorAssiduidade(lx[campo]) ?? ''}"${dis}></td>`).join('')}
+        <td><strong data-bonus aria-live="polite">${exibirBonus(l)}</strong></td>
         <td data-col="dias-uteis">${calc.diasUteis}${detalheDias}</td>
         <td data-col="va">${formatBRL(calc.valorVA)}</td>
         <td data-col="vt">${formatBRL(calc.valorVT)}${detalheRota}</td>
         <td data-col="flash"><strong>${formatBRL(calc.totalFlash)}</strong></td>
         <td>${calc.insumos.valorPlanoSaude > 0 ? formatBRL(calc.insumos.valorPlanoSaude) : '—'}</td>
-        <td><input type="number" min="0" step="0.01" class="num-input co-input" data-field="coParticipacao" value="${l.coParticipacao}"${dis}></td>
+        <td><input type="number" min="0" step="0.01" class="num-input co-input" data-field="coParticipacao" value="${lx.coParticipacao}"${dis}></td>
         <td><strong>${formatBRL(calc.totalPlano)}</strong></td>
         <td style="text-align:right"><button class="btn-link" data-remove-id="${l.colaboradorId}">Remover</button></td>
       </tr>
@@ -3330,7 +3474,9 @@ function renderLancamentoTable() {
       const tr = input.closest('tr');
       const employeeId = tr.dataset.rowId;
       const l = lancamentosDoMes.get(employeeId);
-      l[input.dataset.field] = Number(input.value || 0);
+      // "Dias de ausência": vazio = sem valor informado (o antigo, se houver, continua valendo até alguém decidir)
+      l[input.dataset.field] = input.dataset.field === 'diasAusenciaDesconto' ? (input.value === '' ? null : Number(input.value)) : Number(input.value || 0);
+      if (apuracaoValida(l.apuracao)) return; // linha gravada em revisão: só recalcula ao salvar (a tela mostra a apuração preservada)
       renderLancamentoTable(); // recalcula tudo em tempo real (sem persistir ainda); o foco é restaurado no próprio render
     });
     input.addEventListener('blur', async () => {
@@ -3341,7 +3487,11 @@ function renderLancamentoTable() {
       // Grava só o campo editado: não regrava os demais a partir de uma cópia
       // possivelmente velha nem recria o campo "Faltas/Atest." legado.
       const campo = input.dataset.field;
-      try { await gravarCampoLancamento(l, campo, numeroSeguro(l[campo])); }
+      const novoValor = campo === 'diasAusenciaDesconto' ? (temDiasAusenciaInformado(l) ? numeroSeguro(l[campo]) : null) : numeroSeguro(l[campo]);
+      // só grava o que mudou: abrir/sair de um campo não cria valor (nem registro de revisão)
+      const antes = valorPersistidoExibido(l, campo);
+      if ((antes ?? null) === novoValor || (campo !== 'diasAusenciaDesconto' && numeroSeguro(antes) === novoValor)) return;
+      try { await gravarCampoLancamento(l, campo, novoValor); }
       catch (erro) { console.error('Erro ao salvar lançamento:', erro); alert(erro.message || 'Não foi possível salvar.'); }
     });
   });
@@ -3902,6 +4052,8 @@ function renderFeriasTable() {
     btn.addEventListener('click', async () => {
       if (!confirm('Excluir este período de férias?')) return;
       const periodoId = btn.dataset.delPeriodo;
+      const existente = (todasFeriasMap.get(feriasColaboradorId) || []).find(p => p.id === periodoId);
+      if (bloquearSeFeriasAtingemHistorico(feriasColaboradorId, existente, null)) return;
       await deleteDoc(doc(db, 'ferias', periodoId));
       if (editandoPeriodoFeriasId === periodoId) cancelarEdicaoPeriodoFerias();
     });
@@ -3988,6 +4140,9 @@ async function criarPeriodoFerias() {
   const observacoes = document.getElementById('input-periodo-observacoes').value.trim() || null;
   if (!limite) { alert('Informe ao menos a data limite.'); return; }
 
+  const antesFerias = editandoPeriodoFeriasId ? (todasFeriasMap.get(feriasColaboradorId) || []).find(p => p.id === editandoPeriodoFeriasId) : null;
+  if (bloquearSeFeriasAtingemHistorico(feriasColaboradorId, antesFerias, { gozadaInicio, gozadaFim })) return;
+
   if (editandoPeriodoFeriasId) {
     await updateDoc(doc(db, 'ferias', editandoPeriodoFeriasId), { aquisitivoInicio, aquisitivoFim, limite, gozadaInicio, gozadaFim, retorno, direito, diasGozados, observacoes });
     cancelarEdicaoPeriodoFerias();
@@ -4005,6 +4160,17 @@ async function criarPeriodoFerias() {
 }
 
 // (a regra "férias no mês" agora vive no bloco de cálculo: analisarFerias())
+
+// Alteração de férias (antes -> depois) que mudaria o resultado de competências ANTERIORES à atual
+// ainda sem apuração gravada é barrada: primeiro grava-se a apuração (que preserva os períodos usados).
+// A regra de férias em si não muda.
+function bloquearSeFeriasAtingemHistorico(colaboradorId, periodoAntes, periodoDepois) {
+  if (todosLancamentosDocs === null) { alert('Aguarde o carregamento dos lançamentos e tente de novo.'); return true; }
+  const expostas = competenciasExpostasPorFerias(periodoAntes, periodoDepois, todosLancamentosDocs.filter(l => l.colaboradorId === colaboradorId));
+  if (!expostas.length) return false;
+  alert(`Esta alteração de férias mudaria o V.R./V.T. de competência(s) anterior(es) à atual que ainda não têm apuração gravada: ${expostas.map(formatCompetencia).join(', ')}.\n\nGrave a apuração dessas competências (aba Histórico) antes de alterar essas férias; assim os valores apurados ficam preservados. Nada foi alterado.`);
+  return true;
+}
 
 function estaDeFeriasHoje(colaboradorId) {
   const hoje = new Date();

@@ -192,6 +192,57 @@ describe('ausências — regra VALIDADA preservada (só "Faltas/Atest." desconta
     assert.equal(legadoFaltasPendente(lancamentoNov({ faltasAtestado: 0 })), false);
   });
 
+  describe('entrada explícita "Dias de ausência (desconto V.R./V.T.)"', () => {
+    test('desconta V.R./V.T. exatamente como o antigo "Faltas/Atest." descontava (mesma regra, nome claro)', () => {
+      const novoCampo = calcular(lancamentoNov({ diasAusenciaDesconto: 2 }), colaborador());
+      const campoAntigo = calcular(lancamentoNov({ faltasAtestado: 2 }), colaborador());
+      for (const k of ['diasUteis', 'valorVA', 'valorVT', 'totalFlash']) assert.equal(novoCampo[k], campoAntigo[k], k);
+      assert.deepEqual([novoCampo.diasUteis, novoCampo.valorVA, novoCampo.valorVT], [17, 646, 183.6]);
+    });
+
+    test('não usa "Não úteis" e não depende dos campos do bônus', () => {
+      const c = calcular(lancamentoNov({ diasAusenciaDesconto: 1, faltasJustificadas: 2, faltasInjustificadas: 3, quantidadeAtestados: 4 }), colaborador());
+      assert.equal(c.diasUteis, 18);
+    });
+
+    test('sem desconto duplicado: se foi informado, o antigo é ignorado (nunca soma os dois)', () => {
+      const { diasAusenciaDescontados } = carregarCalculo();
+      assert.equal(diasAusenciaDescontados(lancamentoNov({ faltasAtestado: 2, diasAusenciaDesconto: 1 })), 1);
+      assert.equal(diasAusenciaDescontados(lancamentoNov({ faltasAtestado: 2, diasAusenciaDesconto: 0 })), 0, '0 informado = decisão explícita de não descontar');
+      assert.equal(diasAusenciaDescontados(lancamentoNov({ faltasAtestado: 2, diasAusenciaDesconto: null })), 2, 'campo limpo volta ao valor antigo');
+      assert.equal(diasAusenciaDescontados(lancamentoNov({ faltasAtestado: 2, diasAusenciaDesconto: '' })), 2);
+    });
+
+    test('o antigo ignorado continua pendente de revisão, mas o total NÃO depende dele', () => {
+      const C = carregarCalculo();
+      const lanc = lancamentoNov({ faltasAtestado: 2, diasAusenciaDesconto: 1 });
+      assert.equal(C.legadoFaltasPendente(lanc), true);
+      assert.equal(C.totalDependeDeRevisao(lanc), false);
+      assert.ok(codigos(calcular(lanc, colaborador())).includes('legado-ignorado'));
+      assert.ok(!codigos(calcular(lanc, colaborador())).includes('legado-faltas'));
+    });
+
+    test('revisão "remover" zera o antigo; informar o campo novo depois vale por cima (sem somar)', () => {
+      const rev = { decisao: 'remover', em: 'x' };
+      assert.equal(calcular(lancamentoNov({ faltasAtestado: 2, faltasAtestadoRevisao: rev }), colaborador()).diasUteis, 19);
+      assert.equal(calcular(lancamentoNov({ faltasAtestado: 2, faltasAtestadoRevisao: rev, diasAusenciaDesconto: 3 }), colaborador()).diasUteis, 16);
+    });
+
+    test('totais que dependem de revisão são identificados (antigo sem revisão e descontando)', () => {
+      const C = carregarCalculo();
+      assert.equal(C.totalDependeDeRevisao(lancamentoNov({ faltasAtestado: 1 })), true);
+      assert.equal(C.totalDependeDeRevisao(lancamentoNov({ faltasAtestado: 1, faltasAtestadoRevisao: { decisao: 'manter', em: 'x' } })), false);
+      assert.equal(C.totalDependeDeRevisao(lancamentoNov()), false);
+      assert.equal(C.totalDependeDeRevisao({ ...lancamentoNov({ faltasAtestado: 1 }), mesReferencia: '2026-10' }), false, 'competência anterior a 2026-11 não tem revisão');
+    });
+
+    test('não converte dias em atestados nem muda o dado original', () => {
+      const lanc = lancamentoNov({ faltasAtestado: 2, diasAusenciaDesconto: 1 });
+      calcular(lanc, colaborador());
+      assert.deepEqual([lanc.faltasAtestado, lanc.quantidadeAtestados, lanc.faltasJustificadas, lanc.faltasInjustificadas], [2, 0, 0, 0]);
+    });
+  });
+
   test('competências até 2026-10: regra e dado históricos intactos, sem pendência', () => {
     const lanc = { mesReferencia: '2026-10', colaboradorId: 'c', diasNoMes: 31, diasNaoUteis: 10, diasHomeOffice: 0, faltasAtestado: 2, coParticipacao: 0 };
     const calc = calcular(lanc, colaborador());
@@ -236,10 +287,10 @@ describe('exportação .xlsx', () => {
     return { l: lanc, c: colab, calc, congelada, origem };
   };
 
-  test('novembro/2026: sem a coluna "FALTAS / ATESTADO"; com dias, atestados, bônus, observações e origem', () => {
+  test('novembro/2026: sem a coluna ambígua "FALTAS / ATESTADO"; com dias de ausência, frequência, bônus, observações e origem', () => {
     const { header, rows } = montar('2026-11', [item(lancamentoNov(), colaborador({ nome: 'A', rotaId: 'r_longa' }))]);
     assert.ok(!header.includes('FALTAS / ATESTADO'));
-    for (const col of ['FALTAS JUSTIFICADAS (DIAS)', 'FALTAS INJUSTIFICADAS (DIAS)', 'ATESTADOS (QTD.)', 'BÔNUS APURADO', 'OBSERVAÇÕES', 'APURAÇÃO']) {
+    for (const col of ['DIAS DE AUSÊNCIA (DESCONTO V.R./V.T.)', 'FALTAS JUSTIFICADAS (DIAS)', 'FALTAS INJUSTIFICADAS (DIAS)', 'ATESTADOS (QTD.)', 'BÔNUS APURADO', 'OBSERVAÇÕES', 'APURAÇÃO']) {
       assert.ok(header.includes(col), col);
     }
     const linha = Object.fromEntries(header.map((h, i) => [h, rows[0][i]]));
@@ -271,10 +322,10 @@ describe('exportação .xlsx', () => {
     assert.match(obs, /Rota intermunicipal vinculada não existe/);
   });
 
-  test('competência até 2026-10 mantém o layout antigo (com FALTAS / ATESTADO) + coluna de origem', () => {
+  test('competência até 2026-10 mantém as colunas de sempre; a ambígua vira "DIAS DE AUSÊNCIA (DESCONTO V.R./V.T.)" com o mesmo valor', () => {
     const lanc = { mesReferencia: '2026-10', colaboradorId: 'c', diasNoMes: 31, diasNaoUteis: 10, diasHomeOffice: 0, faltasAtestado: 2, coParticipacao: 0 };
     const { header, rows } = montar('2026-10', [item(lanc, colaborador({ nome: 'A' }))]);
-    assert.deepEqual(paraHost(header), ['COLABORADOR', 'SAL. BASE', 'MÊS', 'NÃO ÚTEIS', 'HOME', 'FALTAS / ATESTADO', 'DIAS ÚTEIS', 'V.R.', 'V.T.', 'FLASH', 'P. SAÚDE', 'CO-PART.', 'TT PLANO', 'APURAÇÃO']);
+    assert.deepEqual(paraHost(header), ['COLABORADOR', 'SAL. BASE', 'MÊS', 'NÃO ÚTEIS', 'HOME', 'DIAS DE AUSÊNCIA (DESCONTO V.R./V.T.)', 'DIAS ÚTEIS', 'V.R.', 'V.T.', 'FLASH', 'P. SAÚDE', 'CO-PART.', 'TT PLANO', 'APURAÇÃO']);
     assert.equal(rows[0][5], 2);
     assert.equal(rows[0][6], 19);
   });
