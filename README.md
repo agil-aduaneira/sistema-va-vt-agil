@@ -10,7 +10,8 @@ Pessoal" para refletir isso.
 - **Dashboard** — tela inicial: colaboradores ativos, FLASH e plano de saúde do mês, ASOs
   pendentes, férias a vencer, aniversariantes do mês, gráfico de evolução dos últimos 12 meses.
 - **Lançamento Mensal** — cálculo de V.R./V.T./plano de saúde por colaborador e mês, com seleção
-  em lote e exportação `.xlsx`.
+  em lote, bônus de assiduidade (a partir de 11/2026), painel de **Conferência do mês** e
+  exportação `.xlsx`. Regras em "Regras da apuração mensal", abaixo.
 - **Colaboradores** — cadastro único (cargo, setor, salário, benefícios, ASO, nascimento,
   Situação), com atalhos direto para Férias/13º/Dossiê de cada pessoa. Só lista quem está com
   Situação **Ativo**.
@@ -38,6 +39,51 @@ Pessoal" para refletir isso.
   duplicar se a edição for salva de novo sem alterar o afastamento).
 - **Relatórios** — Férias (por Colaborador/Setor/Período/Geral/Vencidas/A vencer), 13º
   (Colaborador/Geral/Período) e Dossiê (Colaborador/Tipo/Período), cada um com exportação em PDF.
+
+## Regras da apuração mensal
+
+O cálculo fica num bloco puro do `index.html` (entre `// CALCULO-INICIO` e `// CALCULO-FIM`) e é
+testado por `tests/calculo/`.
+
+- **Dias úteis** = Mês − Não úteis − dias de ausência.
+  - **A partir de 11/2026**, dias de ausência = *Faltas justificadas (dias)* + *Faltas
+    injustificadas (dias)*. **Atestados (qtd.)** é a quantidade de documentos entregues: não é
+    número de dias, não desconta V.R./V.T. e só alimenta o bônus.
+  - **Até 10/2026** continua valendo o campo antigo `faltasAtestado` ("Faltas/Atest."), que segue
+    gravado no banco mas não aparece mais na tela (o lançamento mostra "−N dia(s)" ao lado dos
+    dias úteis).
+- **V.R.** = dias úteis × V.R. diário.
+- **V.T.** = (dias úteis − Home) × (V.T. diário + adicional da rota intermunicipal do colaborador,
+  se tiver). A rota é ligada ao cadastro por **id** (`rotaId`), nunca por nome.
+- **Zeram V.R. e V.T. do mês**: férias que tocam o mês (aba Férias) ou "Não recebe" no cadastro.
+  A linha do lançamento diz o motivo.
+- **Flash** = V.R. + V.T. O **bônus de assiduidade** (R$ 300 / R$ 150 / R$ 0) é apurado à parte e
+  não entra no Flash.
+- Nenhum valor calculado é gravado: o lançamento guarda só os dias digitados e a tela recalcula a
+  partir do cadastro, rotas, parâmetros e férias. Alterou o cadastro → a competência aberta já
+  reflete, sem recriar nada. O mesmo vale para meses antigos (não existe "fechamento" de competência).
+  Histórico e Dashboard acompanham as mesmas mudanças (recalculam sozinhos, sem recarregar a página).
+
+### "Faltas/Atest." antigo (a partir de 11/2026)
+
+O campo foi retirado da tela. Valores já digitados nele em competências de 11/2026 em diante **não
+descontam mais V.R./V.T.** (evita descontar duas vezes a mesma ausência) e **não são convertidos**
+em atestados nem em dias — são classificações diferentes. Eles aparecem na **Conferência do mês**
+para alguém lançar os dias e a quantidade de atestados nos campos próprios e marcar como
+revisado (grava `faltasAtestadoRevisadoEm`; o valor original continua no banco).
+
+### Conferência do mês
+
+Painel no topo do Lançamento Mensal: Faltas/Atest. antigo a revisar, rotas intermunicipais com
+vínculo quebrado (com ação **Vincular** / **Usar V.T. normal**), dados de lançamento inválidos e
+colaboradores com V.R./V.T. zerado e o motivo.
+
+### Testes
+
+```
+node --test "tests/calculo/*.test.mjs"      # regras de cálculo, exportação e estrutura da tela
+node tests/e2e-simulado/servidor.mjs        # harness no navegador com Firebase simulado (ver LEIA-ME da pasta)
+```
 
 ## Stack
 

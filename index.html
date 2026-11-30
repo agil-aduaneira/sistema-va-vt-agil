@@ -140,6 +140,20 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
 .month-nav{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
 .month-nav span{font-weight:600;color:var(--navy);min-width:150px;text-align:center}
 .empty-msg{padding:24px;text-align:center;color:var(--g400)}
+.dica-assiduidade{background:#EEF5FB;border:1px solid #CFE1F1;color:var(--g700);border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.5;margin-bottom:16px}
+.aviso-linha{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#9A6700;white-space:normal;line-height:1.35}
+.aviso-linha.erro{color:var(--red)}
+.sub-info{display:block;margin-top:2px;font-size:11px;font-weight:500;color:var(--g500);white-space:normal}
+.sub-info.erro{color:var(--red);font-weight:600}
+.conferencia{padding:0;border-color:#E8C77A;background:#FFFBF0}
+.conferencia>summary{cursor:pointer;padding:12px 18px;font-weight:700;color:#7A5200;font-size:13.5px}
+.conferencia>div{padding:4px 18px 16px}
+.conferencia h3{font-size:13px;margin:14px 0 6px;color:var(--navy)}
+.conferencia ul{list-style:none;padding:0;margin:0}
+.conferencia li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #F1E3BF;font-size:12.5px}
+.conferencia li:last-child{border-bottom:none}
+.conferencia .nota{font-size:12px;color:var(--g500);margin:2px 0 6px}
+.conferencia select{padding:5px 8px;font-size:12.5px;border:1.5px solid var(--g200);border-radius:6px}
 .saving-tag{font-size:11px;color:var(--g400);margin-left:6px}
 
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px}
@@ -287,6 +301,15 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
   <div class="tab-pane" id="tab-lancamento">
     <h1>Lançamento mensal</h1>
     <div class="subtitle">V.R. e V.T. recalculados automaticamente conforme os dias informados.</div>
+    <div class="dica-assiduidade" id="orientacao-ausencias">
+      <strong>Faltas justificadas</strong> e <strong>injustificadas</strong>: informe a quantidade de <strong>dias</strong> de ausência — esses dias reduzem os dias úteis de V.R./V.T.<br>
+      <strong>Atestados</strong>: informe a <strong>quantidade de atestados</strong> entregues no mês (não é número de dias e não desconta V.R./V.T.). Só o bônus de assiduidade usa essa contagem.
+    </div>
+
+    <details class="card conferencia" id="painel-conferencia" style="display:none">
+      <summary id="conferencia-resumo"></summary>
+      <div id="conferencia-conteudo"></div>
+    </details>
 
     <div class="month-nav">
       <button class="btn btn-ghost" id="btn-mes-anterior">&larr; anterior</button>
@@ -322,7 +345,7 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <thead>
           <tr>
             <th><input type="checkbox" id="chk-select-all" title="Selecionar todos"></th>
-            <th>Colaborador</th><th>Mês</th><th>Não úteis</th><th>Home</th><th>Faltas/Atest.</th><th>Faltas justificadas (dias)</th><th>Faltas injustificadas (dias)</th><th>Atestados (qtd.)</th><th>Bônus apurado</th>
+            <th>Colaborador</th><th>Mês</th><th>Não úteis</th><th>Home</th><th title="Quantidade de DIAS de falta com justificativa. Reduz os dias úteis de V.R./V.T.">Faltas justificadas (dias)</th><th title="Quantidade de DIAS de falta sem justificativa. Reduz os dias úteis de V.R./V.T.">Faltas injustificadas (dias)</th><th title="QUANTIDADE de atestados entregues no mês (não é número de dias). Não reduz V.R./V.T.">Atestados (qtd.)</th><th>Bônus apurado</th>
             <th>Dias úteis</th><th>V.R.</th><th>V.T.</th><th>FLASH</th><th>P. Saúde</th>
             <th>Co-part.</th><th>TT Plano</th><th></th>
           </tr>
@@ -330,7 +353,7 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <tbody id="lancamento-tbody"></tbody>
         <tfoot>
           <tr>
-            <td colspan="13">Total do mês</td>
+            <td colspan="12">Total do mês</td>
             <td id="total-flash">R$ 0,00</td>
             <td colspan="2"></td>
             <td id="total-plano">R$ 0,00</td>
@@ -425,6 +448,7 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
       <div class="field" style="min-width:220px">
         <label>Tipo de V.T.</label>
         <select id="input-rota"><option value="">V.T. normal</option></select>
+        <span class="sub-info erro" id="aviso-rota-colab" style="display:none">⚠ A rota gravada neste cadastro não existe mais. Escolha a rota correta (ou "V.T. normal"); se não mexer aqui, o vínculo antigo é mantido.</span>
       </div>
       <div class="field">
         <label>Data do último ASO</label>
@@ -1017,42 +1041,186 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   });
 });
 
-// ── Fórmulas de cálculo (mesma lógica do sistema original) ────────
-function calcMonthlyEntry({ diasNoMes, diasNaoUteis, diasHomeOffice, faltasAtestado, coParticipacao, valorPlanoSaude, valorDiarioVA, valorDiarioVT }) {
-  const diasUteis = diasNoMes - diasNaoUteis - faltasAtestado;
+// ── Fórmulas de cálculo ─────────────────────────────────────────
+// Bloco PURO (sem DOM nem Firebase): é extraído e testado por
+// tests/calculo/*.test.mjs. Mantenha as marcas CALCULO-INICIO/FIM.
+// CALCULO-INICIO
+const MES_INICIO_ASSIDUIDADE = '2026-11';
+
+// Número finito ou 0 -- campo ausente/inválido nunca vira NaN (que o
+// formatBRL mostraria como "R$ 0,00", escondendo o erro).
+function numeroSeguro(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+// Valor monetário vindo do Firestore: aceita número ou texto ("22,70"/"22.70").
+function parseValorMonetario(v) {
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string' && v.trim() !== '') return Number(v.trim().replace(',', '.'));
+  return NaN;
+}
+
+// Dias de ausência que reduzem os dias úteis (e portanto V.R. e V.T.).
+//  - Competências até 2026-10: regra antiga, campo "Faltas/Atest." (legado),
+//    mantida como estava para não reprocessar o histórico.
+//  - Competências a partir de 2026-11: SOMENTE os campos específicos de dias
+//    (faltas justificadas + injustificadas). "Atestados (qtd.)" é contagem de
+//    documentos, não de dias, e não desconta. O "Faltas/Atest." legado deixa de
+//    descontar (evita desconto duplicado da mesma ausência) e fica na lista de
+//    revisão até alguém classificar o lançamento.
+function diasAusenciaDescontados(l) {
+  if (l.mesReferencia < MES_INICIO_ASSIDUIDADE) return numeroSeguro(l.faltasAtestado);
+  return numeroSeguro(valorAssiduidade(l.faltasJustificadas)) + numeroSeguro(valorAssiduidade(l.faltasInjustificadas));
+}
+
+// Lançamento a partir de 2026-11 que ainda traz "Faltas/Atest." antigo != 0 e
+// ainda não foi revisado: precisa de classificação humana (dias x atestados).
+function legadoFaltasPendente(l) {
+  return l.mesReferencia >= MES_INICIO_ASSIDUIDADE
+    && numeroSeguro(l.faltasAtestado) !== 0
+    && !l.faltasAtestadoRevisadoEm;
+}
+
+// Campos de frequência (a partir de 2026-11). Dias de ausência x quantidade de
+// documentos são grandezas diferentes -- por isso os rótulos trazem a unidade.
+const camposAssiduidade = [
+  ['faltasJustificadas', 'Faltas justificadas (dias)'],
+  ['faltasInjustificadas', 'Faltas injustificadas (dias)'],
+  ['quantidadeAtestados', 'Atestados (qtd.)'],
+];
+
+// Campo vazio ou ausente conta como zero; valor inválido (negativo/fracionário) vira null.
+function valorAssiduidade(valor) {
+  if (valor === undefined || valor === null || valor === '') return 0;
+  return Number.isSafeInteger(valor) && valor >= 0 ? valor : null;
+}
+
+// Regra do bônus de assiduidade -- inalterada em relação ao commit 8efdbce.
+function calcularBonusAssiduidade(lancamento) {
+  if (lancamento.mesReferencia < MES_INICIO_ASSIDUIDADE) return null;
+  const valores = camposAssiduidade.map(([campo]) => valorAssiduidade(lancamento[campo]));
+  if (valores.some(valor => valor === null)) return null;
+  const [justificadas, injustificadas, atestados] = valores;
+  if (injustificadas > 0 || justificadas > 2 || atestados >= 3) return 0;
+  return justificadas === 2 ? 150 : 300;
+}
+
+function calcMonthlyEntry({ diasNoMes, diasNaoUteis, diasHomeOffice, diasAusencia, coParticipacao, valorPlanoSaude, valorDiarioVA, valorDiarioVT }) {
+  const diasUteis = numeroSeguro(diasNoMes) - numeroSeguro(diasNaoUteis) - numeroSeguro(diasAusencia);
   const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
-  const valorVA = round2(diasUteis * valorDiarioVA);
-  const valorVT = round2((diasUteis - diasHomeOffice) * valorDiarioVT);
+  const valorVA = round2(diasUteis * numeroSeguro(valorDiarioVA));
+  // Dias elegíveis ao V.T. = dias úteis - dias de home office; cada dia paga o
+  // V.T. diário + o adicional da rota intermunicipal (já somado em valorDiarioVT).
+  const valorVT = round2((diasUteis - numeroSeguro(diasHomeOffice)) * numeroSeguro(valorDiarioVT));
   const totalFlash = round2(valorVA + valorVT);
-  const totalPlano = round2(valorPlanoSaude + coParticipacao);
+  const totalPlano = round2(numeroSeguro(valorPlanoSaude) + numeroSeguro(coParticipacao));
   return { diasUteis, valorVA, valorVT, totalFlash, totalPlano };
 }
 
-// Aplica as regras por colaborador (recebe V.A./V.T., rota intermunicipal) sobre o cálculo puro.
+// Situação do vínculo colaborador -> rota intermunicipal. Nunca "adivinha" a
+// rota: id ausente = V.T. normal; id que não existe mais ou valor inválido =
+// V.T. normal COM aviso (antes isso passava em silêncio).
+function resolverRotaColaborador(colaborador, rotasMap) {
+  const rotaId = colaborador.rotaId == null ? '' : String(colaborador.rotaId).trim();
+  if (!rotaId) return { status: 'sem-rota', rotaId: null, rota: null, adicional: 0 };
+  const rota = rotasMap.get(rotaId);
+  if (!rota) return { status: 'rota-inexistente', rotaId, rota: null, adicional: 0 };
+  const adicional = parseValorMonetario(rota.valorAdicional);
+  if (!Number.isFinite(adicional) || adicional < 0) return { status: 'valor-invalido', rotaId, rota, adicional: 0 };
+  return { status: 'ok', rotaId, rota, adicional };
+}
+
+// Aplica as regras por colaborador (recebe V.R./V.T., rota intermunicipal,
+// férias) sobre o cálculo puro. Além dos valores devolve `avisos`: o MOTIVO de
+// cada zero ou desvio, para a tela explicar em vez de só mostrar R$ 0,00.
 function calcularLinhaColaborador(entry, colaborador, config, rotasMap) {
   const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
-  const rota = colaborador.rotaId ? rotasMap.get(colaborador.rotaId) : null;
-  const valorDiarioVTEfetivo = config.valorDiarioVT + (rota ? Number(rota.valorAdicional) : 0);
+  const vinculoRota = resolverRotaColaborador(colaborador, rotasMap);
+  const valorDiarioVTEfetivo = numeroSeguro(config.valorDiarioVT) + vinculoRota.adicional;
 
   const calc = calcMonthlyEntry({
     diasNoMes: entry.diasNoMes, diasNaoUteis: entry.diasNaoUteis, diasHomeOffice: entry.diasHomeOffice,
-    faltasAtestado: entry.faltasAtestado, coParticipacao: entry.coParticipacao,
+    diasAusencia: diasAusenciaDescontados(entry), coParticipacao: entry.coParticipacao,
     valorPlanoSaude: colaborador.valorPlanoSaude,
     valorDiarioVA: config.valorDiarioVA, valorDiarioVT: valorDiarioVTEfetivo,
   });
 
+  const avisos = [];
   const deFerias = estaDeFeriasNoMes(entry.colaboradorId, entry.mesReferencia);
   if (deFerias) {
     calc.valorVA = 0;
     calc.valorVT = 0;
+    avisos.push({ codigo: 'ferias', texto: 'Férias no mês: V.R. e V.T. zerados pela regra de férias' });
   } else {
-    if (colaborador.recebeVA === false) calc.valorVA = 0;
-    if (colaborador.recebeVT === false) calc.valorVT = 0;
+    if (colaborador.recebeVA === false) { calc.valorVA = 0; avisos.push({ codigo: 'nao-recebe-va', texto: 'Cadastro: não recebe V.R.' }); }
+    if (colaborador.recebeVT === false) { calc.valorVT = 0; avisos.push({ codigo: 'nao-recebe-vt', texto: 'Cadastro: não recebe V.T.' }); }
   }
   calc.totalFlash = round2(calc.valorVA + calc.valorVT);
   calc.deFerias = deFerias;
+  calc.rota = vinculoRota;
+  calc.adicionalRotaDia = vinculoRota.adicional;
+  calc.valorDiarioVTEfetivo = valorDiarioVTEfetivo;
+
+  if (vinculoRota.status === 'rota-inexistente') {
+    avisos.push({ codigo: 'rota-inexistente', texto: 'Rota intermunicipal vinculada não existe mais (V.T. calculado sem adicional)' });
+  } else if (vinculoRota.status === 'valor-invalido') {
+    avisos.push({ codigo: 'rota-valor-invalido', texto: 'Rota intermunicipal com valor adicional inválido (V.T. calculado sem adicional)' });
+  }
+  if (!deFerias) {
+    if (calc.diasUteis <= 0) avisos.push({ codigo: 'dias-uteis', texto: 'Dias úteis zerados ou negativos: confira Mês, Não úteis e faltas' });
+    if (numeroSeguro(config.valorDiarioVA) <= 0 && colaborador.recebeVA !== false) avisos.push({ codigo: 'param-va', texto: 'Valor diário de V.R. nos Parâmetros está zerado' });
+    if (numeroSeguro(config.valorDiarioVT) + vinculoRota.adicional <= 0 && colaborador.recebeVT !== false) avisos.push({ codigo: 'param-vt', texto: 'Valor diário de V.T. nos Parâmetros está zerado' });
+  }
+  const faltando = ['diasNoMes', 'diasNaoUteis', 'diasHomeOffice'].filter(campo => !Number.isFinite(Number(entry[campo])) || entry[campo] === null || entry[campo] === undefined || entry[campo] === '');
+  if (faltando.length) avisos.push({ codigo: 'campos-ausentes', texto: `Lançamento sem valor em: ${faltando.join(', ')} (tratado como 0)` });
+  if (legadoFaltasPendente(entry)) avisos.push({ codigo: 'legado-faltas', texto: 'Faltas/Atest. antigo preenchido: classificar em dias de falta ou atestados (não desconta mais)' });
+
+  calc.avisos = avisos;
   return calc;
 }
+
+// Monta cabeçalho + linhas da exportação .xlsx. `itens` = [{ l, c, calc }].
+// Competências até 2026-10 mantêm o layout antigo (com "FALTAS / ATESTADO");
+// a partir de 2026-11 a coluna antiga sai e entram os campos de frequência, o
+// bônus e as observações (motivo de zeros/desvios).
+function montarPlanilhaMes(mesReferencia, itens) {
+  const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+  const novo = mesReferencia >= MES_INICIO_ASSIDUIDADE;
+  const colunas = [
+    ['COLABORADOR', ({ c }) => c.nome],
+    ['SAL. BASE', ({ c }) => c.salarioBase],
+    ['MÊS', ({ l }) => l.diasNoMes],
+    ['NÃO ÚTEIS', ({ l }) => l.diasNaoUteis],
+    ['HOME', ({ l }) => l.diasHomeOffice],
+    ...(novo
+      ? [
+          ['FALTAS JUSTIFICADAS (DIAS)', ({ l }) => valorAssiduidade(l.faltasJustificadas) ?? ''],
+          ['FALTAS INJUSTIFICADAS (DIAS)', ({ l }) => valorAssiduidade(l.faltasInjustificadas) ?? ''],
+          ['ATESTADOS (QTD.)', ({ l }) => valorAssiduidade(l.quantidadeAtestados) ?? ''],
+          ['BÔNUS APURADO', ({ l }) => calcularBonusAssiduidade(l) ?? 'Pendente'],
+        ]
+      : [['FALTAS / ATESTADO', ({ l }) => l.faltasAtestado]]),
+    ['DIAS ÚTEIS', ({ calc }) => calc.diasUteis],
+    ['V.R.', ({ calc }) => calc.valorVA],
+    ['V.T.', ({ calc }) => calc.valorVT],
+    ['FLASH', ({ calc }) => calc.totalFlash],
+    ['P. SAÚDE', ({ c }) => c.valorPlanoSaude],
+    ['CO-PART.', ({ l }) => l.coParticipacao],
+    ['TT PLANO', ({ calc }) => calc.totalPlano],
+    ...(novo ? [['OBSERVAÇÕES', ({ calc }) => calc.avisos.map(a => a.texto).join(' | ')]] : []),
+  ];
+  const header = colunas.map(([nome]) => nome);
+  const rows = itens.map(item => colunas.map(([, valor]) => valor(item)));
+  const totais = {
+    'FLASH': round2(itens.reduce((s, { calc }) => s + calc.totalFlash, 0)),
+    'TT PLANO': round2(itens.reduce((s, { calc }) => s + calc.totalPlano, 0)),
+    'BÔNUS APURADO': itens.reduce((s, { l }) => s + (calcularBonusAssiduidade(l) ?? 0), 0),
+  };
+  rows.push(header.map((nome, i) => (i === 0 ? 'TOTAL' : (nome in totais ? totais[nome] : ''))));
+  return { header, rows };
+}
+// CALCULO-FIM
 
 function formatBRL(v) {
   return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1079,6 +1247,10 @@ function mesAtualStr() {
 // ── Estado em memória ──────────────────────────────────────────
 let colaboradoresMap = new Map(); // id -> {nome, salarioBase, valorPlanoSaude, ativo, recebeVA, recebeVT, rotaId}
 let rotasMap = new Map(); // id -> {nome, valorAdicional}
+// Avisos de rota/parâmetro só valem depois do primeiro snapshot de cada coleção
+// (antes disso rotasMap/config estão vazios e tudo pareceria "rota inexistente").
+let rotasCarregadas = false;
+let configCarregada = false;
 let selecionadosColab = new Set();
 let config = { valorDiarioVA: 0, valorDiarioVT: 0, diasAlertaFerias: 360, asoPeriodicidadePadrao: 12, direitoFeriasPadrao: 30 };
 let mesAtual = mesAtualStr();
@@ -1103,8 +1275,7 @@ function iniciarApp() {
   escutarConfig();
   escutarEmailsAlerta();
   escutarLancamentosDoMes();
-  carregarHistorico();
-  carregarDashboard();
+  escutarTodosLancamentos(); // alimenta Histórico e Dashboard (e os mantém atualizados)
   escutarDecimosDoAno();
   escutarTodasFerias();
   escutarDossieGeral();
@@ -1332,6 +1503,7 @@ function escutarColaboradores() {
     renderRelatorioFerias();
     renderRelatorioDecimo();
     renderRelatorioDossie();
+    agendarAtualizacaoResumos();
   });
 }
 
@@ -1376,6 +1548,19 @@ function calcularStatusASO(c) {
   return { status: 'em-dia', texto: 'Em dia', classe: 'ativo' };
 }
 
+// Legenda da rota intermunicipal na lista de Colaboradores (antes não havia
+// como ver, sem abrir a edição, quem tinha rota ou se o vínculo estava quebrado).
+function descreverRotaColaborador(c) {
+  if (!rotasCarregadas) return '';
+  const v = resolverRotaColaborador(c, rotasMap);
+  // "V.T. normal" explícito: quem deveria ter rota e não tem (vínculo nunca salvo)
+  // fica visível na lista, ao lado de quem tem.
+  if (v.status === 'sem-rota') return '<span class="sub-info">V.T. normal (sem rota)</span>';
+  if (v.status === 'ok') return `<span class="sub-info">${htmlSeguro(v.rota.nome)} (+${formatBRL(v.adicional)}/dia)</span>`;
+  if (v.status === 'rota-inexistente') return '<span class="sub-info erro">⚠ rota não encontrada — reabra o cadastro e escolha a rota</span>';
+  return `<span class="sub-info erro">⚠ rota "${htmlSeguro(v.rota.nome)}" com valor inválido</span>`;
+}
+
 function renderColaboradoresTable() {
   const tbody = document.getElementById('colaboradores-tbody');
   // Só quem estiver operacionalmente ATIVO -- Afastado e Desligado só
@@ -1410,7 +1595,7 @@ function renderColaboradoresTable() {
       <td>${c.valorPlanoSaude > 0 ? formatBRL(c.valorPlanoSaude) : '—'}</td>
       <td>${statusCell}</td>
       <td><button class="badge ${recebeVA ? 'ativo' : 'inativo'}" data-toggle-va="${id}" data-va="${recebeVA}">${recebeVA ? 'Recebe' : 'Não recebe'}</button></td>
-      <td><button class="badge ${recebeVT ? 'ativo' : 'inativo'}" data-toggle-vt="${id}" data-vt="${recebeVT}">${recebeVT ? 'Recebe' : 'Não recebe'}</button></td>
+      <td><button class="badge ${recebeVT ? 'ativo' : 'inativo'}" data-toggle-vt="${id}" data-vt="${recebeVT}">${recebeVT ? 'Recebe' : 'Não recebe'}</button>${descreverRotaColaborador(c)}</td>
       <td><span class="badge ${aso.classe}" title="${c.asoData ? 'Último ASO: ' + c.asoData : 'ASO nunca cadastrado'}">${aso.texto}</span></td>
       <td>${c.dataNascimento ? formatarDataBR(c.dataNascimento) : '—'}</td>
       <td style="text-align:right;white-space:nowrap">
@@ -1682,9 +1867,31 @@ function preencherFormularioColaborador(id) {
   document.getElementById('input-plano').value = c.valorPlanoSaude || '';
   definirBadgeForm('toggle-form-va', c.recebeVA !== false);
   definirBadgeForm('toggle-form-vt', c.recebeVT !== false);
-  document.getElementById('input-rota').value = c.rotaId || '';
+  definirRotaNoFormulario(c.rotaId);
   document.getElementById('input-aso-data').value = c.asoData || '';
   document.getElementById('input-nascimento').value = c.dataNascimento || '';
+}
+
+// Sentinela do <select> quando o cadastro aponta para uma rota que não existe
+// mais: antes o select caía em "V.T. normal" e salvar o cadastro apagava o
+// vínculo em silêncio. Agora o vínculo antigo é preservado até alguém escolher.
+const ROTA_PERDIDA = '__rota_perdida__';
+
+function definirRotaNoFormulario(rotaId) {
+  const select = document.getElementById('input-rota');
+  const aviso = document.getElementById('aviso-rota-colab');
+  select.querySelectorAll(`option[value="${ROTA_PERDIDA}"]`).forEach(o => o.remove());
+  const id = rotaId == null ? '' : String(rotaId).trim();
+  // (rotas ainda não carregadas também usa a sentinela: nunca deixa o select cair em "V.T. normal" por engano)
+  if (id && (!rotasCarregadas || !rotasMap.has(id))) {
+    const opt = new Option('⚠ Rota não encontrada — escolha a correta', ROTA_PERDIDA);
+    select.insertBefore(opt, select.firstChild);
+    select.value = ROTA_PERDIDA;
+    aviso.style.display = '';
+  } else {
+    select.value = id;
+    aviso.style.display = 'none';
+  }
 }
 
 function limparFormularioColaborador() {
@@ -1703,7 +1910,7 @@ function limparFormularioColaborador() {
   document.getElementById('input-plano').value = '';
   definirBadgeForm('toggle-form-va', true);
   definirBadgeForm('toggle-form-vt', true);
-  document.getElementById('input-rota').value = '';
+  definirRotaNoFormulario('');
   document.getElementById('input-aso-data').value = '';
   document.getElementById('input-nascimento').value = '';
 }
@@ -1757,7 +1964,8 @@ async function criarColaborador() {
   const valorPlanoSaude = Number(document.getElementById('input-plano').value || 0);
   const recebeVA = document.getElementById('toggle-form-va').dataset.value === 'true';
   const recebeVT = document.getElementById('toggle-form-vt').dataset.value === 'true';
-  const rotaId = document.getElementById('input-rota').value || null;
+  let rotaId = document.getElementById('input-rota').value || null;
+  if (rotaId === ROTA_PERDIDA) rotaId = (colaboradoresMap.get(editandoColaboradorId) || {}).rotaId ?? null; // mantém o vínculo antigo até escolherem
   let asoData = document.getElementById('input-aso-data').value || null;
   const dataNascimento = document.getElementById('input-nascimento').value || null;
   if (!nome || !salarioBase) { alert('Nome e salário base são obrigatórios.'); return; }
@@ -1859,6 +2067,7 @@ async function registrarRetornoColaborador(id) {
 // ── Parâmetros ──────────────────────────────────────────────────
 function escutarConfig() {
   onSnapshot(doc(db, 'config', 'geral'), snap => {
+    configCarregada = true;
     if (snap.exists()) {
       config = { diasAlertaFerias: 360, asoPeriodicidadePadrao: 12, direitoFeriasPadrao: 30, diasUteisAlertaAniversario: 2, ...snap.data() };
       document.getElementById('input-va').value = config.valorDiarioVA;
@@ -1871,6 +2080,7 @@ function escutarConfig() {
       renderFeriasTable();
       renderColaboradoresTable();
       atualizarStatsDashboard();
+      agendarAtualizacaoResumos();
     }
   });
 }
@@ -1893,9 +2103,12 @@ function escutarRotas() {
   onSnapshot(collection(db, 'rotas'), snap => {
     rotasMap.clear();
     snap.forEach(d => rotasMap.set(d.id, d.data()));
+    rotasCarregadas = true;
     renderRotasTable();
     renderRotasSelects();
+    renderColaboradoresTable(); // a legenda de rota depende das rotas carregadas
     renderLancamentoTable();
+    agendarAtualizacaoResumos();
   });
 }
 
@@ -1922,7 +2135,11 @@ function renderRotasTable() {
   tbody.querySelectorAll('[data-del-rota]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.delRota;
-      if (!confirm(`Excluir a rota "${rotasMap.get(id)?.nome}"? Colaboradores que usam essa rota voltam a usar o V.T. normal.`)) return;
+      const emUso = Array.from(colaboradoresMap.values()).filter(c => String(c.rotaId ?? '').trim() === id).length;
+      const aviso = emUso > 0
+        ? ` ${emUso} colaborador(es) usam esta rota e passarão a ter o V.T. calculado SEM o adicional até escolherem outra rota (aparecem na Conferência do Lançamento mensal).`
+        : '';
+      if (!confirm(`Excluir a rota "${rotasMap.get(id)?.nome}"? Colaboradores que usam essa rota voltam a usar o V.T. normal.${aviso}`)) return;
       await deleteDoc(doc(db, 'rotas', id));
       if (editandoRotaId === id) cancelarEdicaoRota();
     });
@@ -1937,6 +2154,10 @@ function renderRotasSelects() {
     const select = document.getElementById(selectId);
     const valorAtual = select.value;
     select.innerHTML = options;
+    if (valorAtual === ROTA_PERDIDA) {
+      // formulário aberto num cadastro com rota quebrada: mantém a opção de aviso
+      select.insertBefore(new Option('⚠ Rota não encontrada — escolha a correta', ROTA_PERDIDA), select.firstChild);
+    }
     select.value = valorAtual;
   }
 }
@@ -2149,19 +2370,30 @@ function renderSelectAddColaborador() {
     disponiveis.map(([id, c]) => `<option value="${id}">${c.nome}</option>`).join('');
 }
 
+// Campos de um lançamento novo. "Faltas/Atest." (legado) não é mais gravado;
+// a frequência nasce explícita em zero a partir de 2026-11.
+function novoLancamentoBase(mesReferencia, colaboradorId) {
+  const base = {
+    mesReferencia,
+    colaboradorId,
+    diasNoMes: diasNoMesPadrao(mesReferencia),
+    diasNaoUteis: 0,
+    diasHomeOffice: 0,
+    coParticipacao: 0,
+  };
+  if (mesReferencia >= MES_INICIO_ASSIDUIDADE) {
+    base.faltasJustificadas = 0;
+    base.faltasInjustificadas = 0;
+    base.quantidadeAtestados = 0;
+  }
+  return base;
+}
+
 async function adicionarColaboradorAoMes() {
   const id = document.getElementById('select-add-colaborador').value;
   if (!id) return;
   const docId = `${mesAtual}_${id}`;
-  await setDoc(doc(db, 'lancamentos', docId), {
-    mesReferencia: mesAtual,
-    colaboradorId: id,
-    diasNoMes: diasNoMesPadrao(mesAtual),
-    diasNaoUteis: 0,
-    diasHomeOffice: 0,
-    faltasAtestado: 0,
-    coParticipacao: 0,
-  });
+  await setDoc(doc(db, 'lancamentos', docId), novoLancamentoBase(mesAtual, id));
 }
 
 async function adicionarTodosColaboradoresAoMes() {
@@ -2173,81 +2405,220 @@ async function adicionarTodosColaboradoresAoMes() {
   const batch = writeBatch(db);
   for (const [id] of faltando) {
     const docId = `${mesAtual}_${id}`;
-    batch.set(doc(db, 'lancamentos', docId), {
-      mesReferencia: mesAtual,
-      colaboradorId: id,
-      diasNoMes: diasNoMesPadrao(mesAtual),
-      diasNaoUteis: 0,
-      diasHomeOffice: 0,
-      faltasAtestado: 0,
-      coParticipacao: 0,
-    });
+    batch.set(doc(db, 'lancamentos', docId), novoLancamentoBase(mesAtual, id));
   }
   await batch.commit();
 }
 
-const camposAssiduidade = [
-  ['faltasJustificadas', 'Faltas justificadas (dias)'],
-  ['faltasInjustificadas', 'Faltas injustificadas (dias)'],
-  ['quantidadeAtestados', 'Atestados (qtd.)'],
-];
-
-// Campo vazio ou ausente conta como zero; valor inválido (negativo/fracionário) vira null.
-function valorAssiduidade(valor) {
-  if (valor === undefined || valor === null || valor === '') return 0;
-  return Number.isSafeInteger(valor) && valor >= 0 ? valor : null;
-}
-
-function calcularBonusAssiduidade(lancamento) {
-  if (lancamento.mesReferencia < '2026-11') return null;
-  const valores = camposAssiduidade.map(([campo]) => valorAssiduidade(lancamento[campo]));
-  if (valores.some(valor => valor === null)) return null;
-  const [justificadas, injustificadas, atestados] = valores;
-  if (injustificadas > 0 || justificadas > 2 || atestados >= 3) return 0;
-  return justificadas === 2 ? 150 : 300;
-}
-
 function exibirBonusAssiduidade(lancamento) {
-  if (lancamento.mesReferencia < '2026-11') return '—';
+  if (lancamento.mesReferencia < MES_INICIO_ASSIDUIDADE) return '—';
   const bonus = calcularBonusAssiduidade(lancamento);
   return bonus === null ? 'Pendente' : formatBRL(bonus);
 }
 
+function htmlSeguro(v) {
+  return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+// Períodos de férias que tocam o mês (texto para explicar o V.R./V.T. zerado).
+function descreverFeriasNoMes(colaboradorId, mesReferencia) {
+  const [ano, mes] = mesReferencia.split('-').map(Number);
+  const inicioMes = new Date(ano, mes - 1, 1);
+  const fimMes = new Date(ano, mes, 0);
+  return (todasFeriasMap.get(colaboradorId) || [])
+    .filter(p => p.gozadaInicio && p.gozadaFim
+      && new Date(p.gozadaInicio + 'T00:00:00') <= fimMes && new Date(p.gozadaFim + 'T00:00:00') >= inicioMes)
+    .map(p => `${formatarDataBR(p.gozadaInicio)} a ${formatarDataBR(p.gozadaFim)}`)
+    .join('; ');
+}
+
+const AVISOS_DE_ERRO = new Set(['rota-inexistente', 'rota-valor-invalido', 'dias-uteis', 'campos-ausentes', 'param-va', 'param-vt']);
+
+function textoAviso(aviso, l) {
+  if (aviso.codigo !== 'ferias') return aviso.texto;
+  const periodos = descreverFeriasNoMes(l.colaboradorId, l.mesReferencia);
+  return periodos ? `${aviso.texto} (${periodos})` : aviso.texto;
+}
+
+// Mantém o foco (e a posição do cursor) no campo que estava sendo editado, já
+// que cada atualização do Firestore redesenha a tabela inteira.
+function capturarFocoLancamento(tbody) {
+  const el = document.activeElement;
+  if (!el || el.tagName !== 'INPUT' || !tbody.contains(el)) return null;
+  const chave = el.dataset.field ? `[data-field="${el.dataset.field}"]`
+    : el.dataset.assiduidade ? `[data-assiduidade="${el.dataset.assiduidade}"]` : null;
+  const tr = el.closest('tr');
+  if (!chave || !tr) return null;
+  return { rowId: tr.dataset.rowId, chave };
+}
+function restaurarFocoLancamento(tbody, foco) {
+  if (!foco) return;
+  const el = tbody.querySelector(`tr[data-row-id="${foco.rowId}"] input${foco.chave}`);
+  if (el) el.focus();
+}
+
+// ── Conferência do mês ──────────────────────────────────────────
+// Roll-up do que precisa de atenção humana na competência aberta. Só LÊ o
+// cálculo; as ações gravam um campo por vez (vincular rota, marcar revisado).
+let conferenciaTinhaItens = false;
+
+function criarEl(tag, texto, classe) {
+  const el = document.createElement(tag);
+  if (texto != null) el.textContent = texto;
+  if (classe) el.className = classe;
+  return el;
+}
+
+function secaoConferencia(titulo, nota, itens) {
+  const caixa = document.createDocumentFragment();
+  caixa.appendChild(criarEl('h3', `${titulo} (${itens.length})`));
+  if (nota) caixa.appendChild(criarEl('p', nota, 'nota'));
+  const ul = criarEl('ul');
+  itens.forEach(li => ul.appendChild(li));
+  caixa.appendChild(ul);
+  return caixa;
+}
+
+function renderConferenciaMes(linhas, calculos = new Map()) {
+  const painel = document.getElementById('painel-conferencia');
+  const resumo = document.getElementById('conferencia-resumo');
+  const conteudo = document.getElementById('conferencia-conteudo');
+
+  const itensLegado = [], itensRota = [], itensDados = [], itensZerados = [];
+
+  for (const { l, c } of linhas) {
+    const calc = calculos.get(l.colaboradorId);
+    if (!calc) continue;
+    const codigos = new Set(calc.avisos.map(a => a.codigo));
+
+    if (legadoFaltasPendente(l)) {
+      const li = criarEl('li');
+      li.appendChild(criarEl('span', `${c.nome} — Faltas/Atest. antigo: ${numeroSeguro(l.faltasAtestado)} · hoje: ${numeroSeguro(valorAssiduidade(l.faltasJustificadas))} dia(s) justificado(s), ${numeroSeguro(valorAssiduidade(l.faltasInjustificadas))} injustificado(s), ${numeroSeguro(valorAssiduidade(l.quantidadeAtestados))} atestado(s)`));
+      const btn = criarEl('button', 'Marcar como revisado', 'btn btn-dark');
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try { await updateDoc(doc(db, 'lancamentos', l.id), { faltasAtestadoRevisadoEm: new Date().toISOString() }); }
+        catch (erro) { console.error('Erro ao marcar revisão:', erro); btn.disabled = false; alert('Não foi possível marcar como revisado. Tente novamente.'); }
+      });
+      li.appendChild(btn);
+      itensLegado.push(li);
+    }
+
+    if (calc.rota.status === 'rota-inexistente') {
+      const li = criarEl('li');
+      li.appendChild(criarEl('span', `${c.nome} — a rota vinculada (id ${calc.rota.rotaId}) não existe mais; V.T. calculado sem adicional.`));
+      const sel = document.createElement('select');
+      sel.appendChild(new Option('Escolha a rota correta…', ''));
+      Array.from(rotasMap.entries()).sort((a, b) => String(a[1].nome).localeCompare(String(b[1].nome)))
+        .forEach(([id, r]) => sel.appendChild(new Option(`${r.nome} (+${formatBRL(parseValorMonetario(r.valorAdicional))}/dia)`, id)));
+      const vincular = criarEl('button', 'Vincular', 'btn btn-dark');
+      vincular.addEventListener('click', async () => {
+        if (!sel.value) { alert('Escolha a rota que este colaborador usa.'); return; }
+        vincular.disabled = true;
+        try { await updateDoc(doc(db, 'colaboradores', l.colaboradorId), { rotaId: sel.value }); }
+        catch (erro) { console.error('Erro ao vincular rota:', erro); vincular.disabled = false; alert('Não foi possível vincular a rota. Tente novamente.'); }
+      });
+      const semRota = criarEl('button', 'Usar V.T. normal', 'btn btn-ghost');
+      semRota.addEventListener('click', async () => {
+        if (!confirm(`Confirmar que ${c.nome} usa o V.T. normal (sem rota intermunicipal)?`)) return;
+        await updateDoc(doc(db, 'colaboradores', l.colaboradorId), { rotaId: null });
+      });
+      li.append(sel, vincular, semRota);
+      itensRota.push(li);
+    } else if (calc.rota.status === 'valor-invalido') {
+      itensRota.push(criarEl('li', `${c.nome} — a rota "${calc.rota.rota.nome}" tem valor adicional inválido; corrija em Parâmetros › Transporte Intermunicipal.`));
+    }
+
+    if (codigos.has('dias-uteis') || codigos.has('campos-ausentes')) {
+      calc.avisos.filter(a => a.codigo === 'dias-uteis' || a.codigo === 'campos-ausentes')
+        .forEach(a => itensDados.push(criarEl('li', `${c.nome} — ${a.texto}`)));
+    }
+
+    if (calc.valorVA === 0 || calc.valorVT === 0) {
+      const motivos = calc.avisos
+        .filter(a => ['ferias', 'nao-recebe-va', 'nao-recebe-vt', 'dias-uteis', 'param-va', 'param-vt'].includes(a.codigo))
+        .map(a => textoAviso(a, l));
+      itensZerados.push(criarEl('li',
+        `${c.nome} — V.R. ${formatBRL(calc.valorVA)} · V.T. ${formatBRL(calc.valorVT)} · ${motivos.length ? motivos.join('; ') : 'sem motivo identificado: confira o cadastro'}`));
+    }
+  }
+
+  const aRevisar = itensLegado.length + itensRota.length + itensDados.length;
+  if (aRevisar + itensZerados.length === 0) {
+    painel.style.display = 'none';
+    conteudo.replaceChildren();
+    conferenciaTinhaItens = false;
+    return;
+  }
+
+  resumo.textContent = `Conferência do mês — ${aRevisar} ponto(s) a revisar` +
+    (itensZerados.length ? ` · ${itensZerados.length} com V.R./V.T. zerado (com motivo)` : '');
+  const partes = [];
+  if (itensLegado.length) partes.push(secaoConferencia('Faltas/Atest. antigo a revisar',
+    'Valores digitados na antiga coluna "Faltas/Atest.". Eles não descontam mais V.R./V.T. e não viram "Atestados (qtd.)" automaticamente (dias de falta e quantidade de atestados são coisas diferentes). Lance os dias e a quantidade nos campos próprios da linha e depois marque como revisado; o valor original continua gravado.', itensLegado));
+  if (itensRota.length) partes.push(secaoConferencia('Rota intermunicipal com problema',
+    'O V.T. destes colaboradores está sendo calculado sem o adicional da rota.', itensRota));
+  if (itensDados.length) partes.push(secaoConferencia('Dados do lançamento', null, itensDados));
+  if (itensZerados.length) partes.push(secaoConferencia('V.R./V.T. zerados e o motivo',
+    'Sem ação se o motivo for esperado. Férias no mês zeram V.R. e V.T. do mês inteiro (regra da aba Férias).', itensZerados));
+  conteudo.replaceChildren(...partes);
+  painel.style.display = '';
+  if (!conferenciaTinhaItens && aRevisar > 0) painel.open = true;
+  conferenciaTinhaItens = true;
+}
+
 function renderLancamentoTable() {
   const tbody = document.getElementById('lancamento-tbody');
+  const foco = capturarFocoLancamento(tbody);
   const linhas = Array.from(lancamentosDoMes.values())
     .map(l => ({ l, c: colaboradoresMap.get(l.colaboradorId) }))
     .filter(x => x.c)
     .sort((a, b) => a.c.nome.localeCompare(b.c.nome));
 
   if (linhas.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="18" class="empty-msg">Nenhum colaborador lançado neste mês ainda.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" class="empty-msg">Nenhum colaborador lançado neste mês ainda.</td></tr>';
     document.getElementById('total-flash').textContent = formatBRL(0);
     document.getElementById('total-plano').textContent = formatBRL(0);
+    renderConferenciaMes([]);
     return;
   }
 
   let totalFlash = 0, totalPlano = 0;
+  const calculos = new Map(); // colaboradorId -> calc (reaproveitado pela conferência)
   tbody.innerHTML = linhas.map(({ l, c }) => {
     const calc = calcularLinhaColaborador(l, c, config, rotasMap);
+    // Enquanto rotas/parâmetros não chegaram do Firestore, não acusa problema neles.
+    if (!rotasCarregadas) {
+      calc.avisos = calc.avisos.filter(a => !a.codigo.startsWith('rota-'));
+      if (calc.rota.status !== 'sem-rota') calc.rota = { ...calc.rota, status: 'carregando' };
+    }
+    if (!configCarregada) calc.avisos = calc.avisos.filter(a => !a.codigo.startsWith('param-'));
+    calculos.set(l.colaboradorId, calc);
     totalFlash += calc.totalFlash;
     totalPlano += calc.totalPlano;
+    const avisosHtml = calc.avisos
+      .map(a => `<span class="aviso-linha${AVISOS_DE_ERRO.has(a.codigo) ? ' erro' : ''}">⚠ ${htmlSeguro(textoAviso(a, l))}</span>`).join('');
+    const diasAusencia = diasAusenciaDescontados(l);
+    const legadoMes = l.mesReferencia < MES_INICIO_ASSIDUIDADE;
+    const detalheDias = diasAusencia > 0
+      ? `<span class="sub-info">−${diasAusencia} dia(s) de ${legadoMes ? 'Faltas/Atest. (lançamento anterior a 11/2026)' : 'faltas'}</span>` : '';
+    const detalheRota = calc.rota.status === 'ok' && !calc.deFerias && c.recebeVT !== false
+      ? `<span class="sub-info">rota ${htmlSeguro(calc.rota.rota.nome)}: +${formatBRL(calc.adicionalRotaDia)}/dia</span>` : '';
     return `
       <tr data-row-id="${l.colaboradorId}">
         <td><input type="checkbox" data-select-id="${l.colaboradorId}" ${selecionadosMes.has(l.colaboradorId) ? 'checked' : ''}></td>
-        <td>${c.nome}</td>
+        <td>${c.nome}${avisosHtml}</td>
         <td><input type="number" min="0" class="num-input" data-field="diasNoMes" value="${l.diasNoMes}"></td>
         <td><input type="number" min="0" class="num-input" data-field="diasNaoUteis" value="${l.diasNaoUteis}"></td>
         <td><input type="number" min="0" class="num-input" data-field="diasHomeOffice" value="${l.diasHomeOffice}"></td>
-        <td><input type="number" min="0" class="num-input" data-field="faltasAtestado" value="${l.faltasAtestado}"></td>
-        ${camposAssiduidade.map(([campo, rotulo]) => l.mesReferencia < '2026-11'
+        ${camposAssiduidade.map(([campo, rotulo]) => legadoMes
           ? '<td>—</td>'
           : `<td><input type="number" min="0" step="1" class="num-input" data-assiduidade="${campo}" aria-label="${rotulo}" value="${valorAssiduidade(l[campo]) ?? ''}"></td>`).join('')}
         <td><strong data-bonus aria-live="polite">${exibirBonusAssiduidade(l)}</strong></td>
-        <td>${calc.diasUteis}</td>
-        <td>${formatBRL(calc.valorVA)}</td>
-        <td>${formatBRL(calc.valorVT)}</td>
-        <td><strong>${formatBRL(calc.totalFlash)}</strong></td>
+        <td data-col="dias-uteis">${calc.diasUteis}${detalheDias}</td>
+        <td data-col="va">${formatBRL(calc.valorVA)}</td>
+        <td data-col="vt">${formatBRL(calc.valorVT)}${detalheRota}</td>
+        <td data-col="flash"><strong>${formatBRL(calc.totalFlash)}</strong></td>
         <td>${c.valorPlanoSaude > 0 ? formatBRL(c.valorPlanoSaude) : '—'}</td>
         <td><input type="number" min="0" step="0.01" class="num-input co-input" data-field="coParticipacao" value="${l.coParticipacao}"></td>
         <td><strong>${formatBRL(calc.totalPlano)}</strong></td>
@@ -2258,6 +2629,8 @@ function renderLancamentoTable() {
 
   document.getElementById('total-flash').textContent = formatBRL(totalFlash);
   document.getElementById('total-plano').textContent = formatBRL(totalPlano);
+  renderConferenciaMes(linhas, calculos);
+  restaurarFocoLancamento(tbody, foco);
 
   tbody.querySelectorAll('input[data-assiduidade]').forEach(input => {
     const tr = input.closest('tr');
@@ -2300,20 +2673,19 @@ function renderLancamentoTable() {
       const employeeId = tr.dataset.rowId;
       const l = lancamentosDoMes.get(employeeId);
       l[input.dataset.field] = Number(input.value || 0);
-      renderLancamentoTable(); // recalcula tudo em tempo real (sem persistir ainda)
-      // reposiciona foco no mesmo input após o rerender
-      const novoInput = document.querySelector(`tr[data-row-id="${employeeId}"] input[data-field="${input.dataset.field}"]`);
-      if (novoInput) { novoInput.focus(); novoInput.setSelectionRange(novoInput.value.length, novoInput.value.length); }
+      renderLancamentoTable(); // recalcula tudo em tempo real (sem persistir ainda); o foco é restaurado no próprio render
     });
     input.addEventListener('blur', async () => {
       const tr = input.closest('tr');
       const employeeId = tr.dataset.rowId;
       const l = lancamentosDoMes.get(employeeId);
+      if (!l) return;
+      // Grava só o campo editado: não regrava os demais a partir de uma cópia
+      // possivelmente velha nem recria o campo "Faltas/Atest." legado.
+      const campo = input.dataset.field;
       await setDoc(doc(db, 'lancamentos', l.id), {
         mesReferencia: l.mesReferencia, colaboradorId: l.colaboradorId,
-        diasNoMes: l.diasNoMes, diasNaoUteis: l.diasNaoUteis,
-        diasHomeOffice: l.diasHomeOffice, faltasAtestado: l.faltasAtestado,
-        coParticipacao: l.coParticipacao,
+        [campo]: numeroSeguro(l[campo]),
       }, { merge: true });
     });
   });
@@ -2357,11 +2729,31 @@ async function aplicarEmLote(campo, valor) {
 }
 
 // ── Histórico ───────────────────────────────────────────────────
+// Histórico e Dashboard antes eram calculados UMA vez na abertura da página e
+// ficavam velhos: corrigir uma rota, classificar faltas ou mudar um parâmetro
+// não mexia nos totais até recarregar. Agora um listener de todos os
+// lançamentos + um recálculo (com debounce) disparado também pelas mudanças de
+// colaboradores, rotas, parâmetros e férias mantêm os totais em dia.
+let todosLancamentosDocs = null; // dados de todos os meses (null = ainda não chegou)
+let temporizadorResumos = null;
+
+function escutarTodosLancamentos() {
+  onSnapshot(collection(db, 'lancamentos'), snap => {
+    todosLancamentosDocs = snap.docs.map(d => d.data());
+    agendarAtualizacaoResumos();
+  });
+}
+
+function agendarAtualizacaoResumos() {
+  if (todosLancamentosDocs === null) return; // ainda sem dados; o primeiro snapshot dispara
+  clearTimeout(temporizadorResumos);
+  temporizadorResumos = setTimeout(() => { carregarHistorico(); carregarDashboard(); }, 250);
+}
+
 async function calcularResumoPorMes() {
-  const snap = await getDocs(collection(db, 'lancamentos'));
+  const docs = todosLancamentosDocs ?? (await getDocs(collection(db, 'lancamentos'))).docs.map(d => d.data());
   const porMes = new Map();
-  snap.forEach(d => {
-    const l = d.data();
+  docs.forEach(l => {
     const c = colaboradoresMap.get(l.colaboradorId);
     if (!c) return;
     const calc = calcularLinhaColaborador(l, c, config, rotasMap);
@@ -2495,26 +2887,10 @@ function exportarMesAtual() {
   const linhas = Array.from(lancamentosDoMes.values())
     .map(l => ({ l, c: colaboradoresMap.get(l.colaboradorId) }))
     .filter(x => x.c)
-    .sort((a, b) => a.c.nome.localeCompare(b.c.nome));
+    .sort((a, b) => a.c.nome.localeCompare(b.c.nome))
+    .map(({ l, c }) => ({ l, c, calc: calcularLinhaColaborador(l, c, config, rotasMap) }));
 
-  const header = ['COLABORADOR','SAL. BASE','MÊS','NÃO ÚTEIS','HOME','FALTAS / ATESTADO','DIAS ÚTEIS','V.R.','V.T.','FLASH','P. SAÚDE','CO-PART.','TT PLANO'];
-  const rows = linhas.map(({ l, c }) => {
-    const calc = calcularLinhaColaborador(l, c, config, rotasMap);
-    return [c.nome, c.salarioBase, l.diasNoMes, l.diasNaoUteis, l.diasHomeOffice, l.faltasAtestado,
-      calc.diasUteis, calc.valorVA, calc.valorVT, calc.totalFlash, c.valorPlanoSaude, l.coParticipacao, calc.totalPlano];
-  });
-  const totalFlash = rows.reduce((s, r) => s + r[9], 0);
-  const totalPlano = rows.reduce((s, r) => s + r[12], 0);
-  rows.push(['TOTAL','','','','','','','','',totalFlash,'','',totalPlano]);
-
-  if (mesAtual >= '2026-11') {
-    header.splice(6, 0, 'FALTAS JUSTIFICADAS (DIAS)', 'FALTAS INJUSTIFICADAS (DIAS)', 'ATESTADOS (QTD.)', 'BÔNUS APURADO');
-    linhas.forEach(({ l }, index) => {
-      const valores = camposAssiduidade.map(([campo]) => valorAssiduidade(l[campo]) ?? '');
-      rows[index].splice(6, 0, ...valores, calcularBonusAssiduidade(l) ?? 'Pendente');
-    });
-    rows.at(-1).splice(6, 0, '', '', '', linhas.reduce((total, { l }) => total + (calcularBonusAssiduidade(l) ?? 0), 0));
-  }
+  const { header, rows } = montarPlanilhaMes(mesAtual, linhas);
 
   const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
   const wb = XLSX.utils.book_new();
@@ -2725,6 +3101,7 @@ function escutarTodasFerias() {
     sugerirProximoLimiteFerias();
     atualizarStatsDashboard();
     renderRelatorioFerias();
+    agendarAtualizacaoResumos();
   });
 }
 
