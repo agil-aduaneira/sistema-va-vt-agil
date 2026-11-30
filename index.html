@@ -322,7 +322,7 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <thead>
           <tr>
             <th><input type="checkbox" id="chk-select-all" title="Selecionar todos"></th>
-            <th>Colaborador</th><th>Mês</th><th>Não úteis</th><th>Home</th><th>Faltas/Atest.</th><th>Faltas justificadas (dias)</th><th>Faltas injustificadas (dias)</th><th>Atestados (qtd.)</th><th>Bônus apurado</th>
+            <th>Colaborador</th><th>Mês</th><th>Não úteis</th><th>Home</th><th>Faltas justificadas (dias)</th><th>Faltas injustificadas (dias)</th><th>Atestados (qtd.)</th><th>Bônus apurado</th>
             <th>Dias úteis</th><th>V.R.</th><th>V.T.</th><th>FLASH</th><th>P. Saúde</th>
             <th>Co-part.</th><th>TT Plano</th><th></th>
           </tr>
@@ -330,7 +330,7 @@ tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--g200);padd
         <tbody id="lancamento-tbody"></tbody>
         <tfoot>
           <tr>
-            <td colspan="13">Total do mês</td>
+            <td colspan="12">Total do mês</td>
             <td id="total-flash">R$ 0,00</td>
             <td colspan="2"></td>
             <td id="total-plano">R$ 0,00</td>
@@ -2221,7 +2221,7 @@ function renderLancamentoTable() {
     .sort((a, b) => a.c.nome.localeCompare(b.c.nome));
 
   if (linhas.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="18" class="empty-msg">Nenhum colaborador lançado neste mês ainda.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" class="empty-msg">Nenhum colaborador lançado neste mês ainda.</td></tr>';
     document.getElementById('total-flash').textContent = formatBRL(0);
     document.getElementById('total-plano').textContent = formatBRL(0);
     return;
@@ -2239,7 +2239,6 @@ function renderLancamentoTable() {
         <td><input type="number" min="0" class="num-input" data-field="diasNoMes" value="${l.diasNoMes}"></td>
         <td><input type="number" min="0" class="num-input" data-field="diasNaoUteis" value="${l.diasNaoUteis}"></td>
         <td><input type="number" min="0" class="num-input" data-field="diasHomeOffice" value="${l.diasHomeOffice}"></td>
-        <td><input type="number" min="0" class="num-input" data-field="faltasAtestado" value="${l.faltasAtestado}"></td>
         ${camposAssiduidade.map(([campo, rotulo]) => l.mesReferencia < '2026-11'
           ? '<td>—</td>'
           : `<td><input type="number" min="0" step="1" class="num-input" data-assiduidade="${campo}" aria-label="${rotulo}" value="${valorAssiduidade(l[campo]) ?? ''}"></td>`).join('')}
