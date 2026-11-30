@@ -1,7 +1,7 @@
 // REFERÊNCIA CONGELADA -- implementação validada pelo Setor Pessoal (commit 8efdbce, origin/master em 30/11/2026).
 // Cópia literal das funções de cálculo e do bônus, SEM alterações. Serve só para testes de regressão
-// (tests/calculo/regressao-validada.test.mjs). Não edite: se a regra mudar de propósito, a mudança deve
-// aparecer como diferença declarada nesse teste.
+// (tests/escopo/escopo.test.mjs). Não edite: é a prova de que as regras de cálculo e de bônus do index.html
+// continuam idênticas às validadas.
 // Depende de `estaDeFeriasNoMes(colaboradorId, mesReferencia)` fornecida pelo teste.
 
 function calcMonthlyEntry({ diasNoMes, diasNaoUteis, diasHomeOffice, faltasAtestado, coParticipacao, valorPlanoSaude, valorDiarioVA, valorDiarioVT }) {
